@@ -263,8 +263,14 @@ describe("website language picker", () => {
 	});
 
 	it("replaces the old plain-link switcher instead of keeping two", () => {
-		assert.ok(!read(pages.en).includes('hreflang="zh" lang="zh-Hans">中文</a>\n</nav>'));
-		assert.ok(!read(pages.zh).includes('hreflang="en" lang="en">English</a>\n</nav>'));
+		for (const page of Object.values(pages)) {
+			const header = read(page).match(/<header class="top">[\s\S]*?<\/header>/)?.[0] ?? "";
+			assert.ok(header, `${page} has no header`);
+			// Every language link in the header must sit inside the picker's menu: no plain link anywhere else.
+			const outsidePicker = header.replace(/<details class="lang-picker">[\s\S]*?<\/details>/, "");
+			assert.doesNotMatch(outsidePicker, /hreflang=/, `${page} has a language link outside the picker`);
+			assert.equal(header.match(/hreflang=/g)?.length, SITE_LANGUAGES.length, page);
+		}
 	});
 
 	it("never picks a language from the browser", () => {
