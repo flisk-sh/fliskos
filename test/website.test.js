@@ -137,7 +137,7 @@ describe("website files", () => {
 	});
 
 	it("links only to files that exist", () => {
-		for (const page of ["index.html", "404.html"]) {
+		for (const page of ["index.html", "zh/index.html", "404.html"]) {
 			for (const [, path] of read(page).matchAll(/(?:src|poster|href)="\/([^"#]+)"/g)) {
 				if (path === "download/mac" || path === "demo/") continue;
 				assert.ok(existsSync(new URL(path, site)), `${page} links to missing /${path}`);
@@ -163,8 +163,8 @@ describe("website files", () => {
 describe("website analytics", () => {
 	const tag = '<script defer data-domain="os.flisk.si" src="https://flisk.sh/a.js"></script>';
 
-	it("counts visits on both pages, once each, before the bar script", () => {
-		for (const page of ["index.html", "404.html"]) {
+	it("counts visits on every page, once each, before the bar script", () => {
+		for (const page of ["index.html", "zh/index.html", "404.html"]) {
 			const html = read(page);
 			assert.equal(html.split(tag).length, 2, `${page} should carry the analytics tag once`);
 			assert.ok(html.indexOf(tag) < html.indexOf("https://flisk.si/assets/bar.js"), `${page}: tag comes before bar.js`);
@@ -179,6 +179,36 @@ describe("website analytics", () => {
 		// the embedded demo keeps its own strict policy, with no analytics
 		const demo = headers.slice(headers.indexOf("/demo/*"));
 		assert.ok(!demo.includes("flisk.sh") && !demo.includes("analytics.flisk.si"));
+	});
+});
+
+describe("website Chinese translation", () => {
+	const alternates = ['hreflang="en" href="https://os.flisk.si/"', 'hreflang="zh" href="https://os.flisk.si/zh/"', 'hreflang="x-default" href="https://os.flisk.si/"'];
+
+	it("keeps English as the default and links both pages to each other", () => {
+		const en = read("index.html");
+		const zh = read("zh/index.html");
+		assert.match(en, /<html lang="en">/);
+		assert.match(zh, /<html lang="zh-Hans">/);
+		assert.match(en, /<link rel="canonical" href="https:\/\/os\.flisk\.si\/">/);
+		assert.match(zh, /<link rel="canonical" href="https:\/\/os\.flisk\.si\/zh\/">/);
+		for (const page of [en, zh]) for (const alt of alternates) assert.ok(page.includes(`<link rel="alternate" ${alt}>`), alt);
+		assert.ok(en.includes('<a href="/zh/" hreflang="zh" lang="zh-Hans">中文</a>'));
+		assert.ok(zh.includes('<a href="/" hreflang="en" lang="en">English</a>'));
+		assert.match(zh, /机器翻译/, "says the text is machine translated");
+	});
+
+	it("lists both pages with their alternates in the sitemap", () => {
+		const sitemap = read("sitemap.xml");
+		assert.ok(sitemap.includes("<loc>https://os.flisk.si/zh/</loc>"));
+		assert.equal(sitemap.split('hreflang="zh"').length - 1, 2);
+	});
+
+	it("never redirects by browser language and labels the copy buttons in the page language", () => {
+		const js = read("site.js");
+		assert.doesNotMatch(js, /navigator\.language/);
+		assert.match(js, /document\.documentElement\.lang/);
+		assert.ok(js.includes("已复制 ✓"));
 	});
 });
 

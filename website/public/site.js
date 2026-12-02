@@ -1,6 +1,10 @@
 // The Download button copies the install command and opens the steps under it. Without this script the button is a
 // link to #mac-steps, which shows the same steps.
 (() => {
+	const zh = document.documentElement.lang.startsWith("zh");
+	const t = zh
+		? { copiedNow: "已复制。接下来：", copyBelow: "复制下面的命令，然后：", copied: "已复制 ✓", copy: "复制", select: "请选择" }
+		: { copiedNow: "Copied. Now:", copyBelow: "Copy the command below, then:", copied: "Copied ✓", copy: "Copy", select: "Select" };
 	const copy = (text) => navigator.clipboard.writeText(text).then(() => true, () => false);
 
 	const button = document.getElementById("dlb");
@@ -13,8 +17,8 @@
 			const copied = await copy(command.textContent.trim());
 			if (!copied) getSelection().selectAllChildren(command);
 			steps.classList.add("open");
-			status.textContent = copied ? "Copied. Now:" : "Copy the command below, then:";
-			if (copied) button.querySelector("b").textContent = "Copied ✓";
+			status.textContent = copied ? t.copiedNow : t.copyBelow;
+			if (copied) button.querySelector("b").textContent = t.copied;
 			steps.scrollIntoView({ behavior: "smooth", block: "nearest" });
 		});
 	}
@@ -23,9 +27,9 @@
 		copyButton.addEventListener("click", async () => {
 			const copied = await copy(copyButton.dataset.copy);
 			if (!copied) getSelection().selectAllChildren(copyButton.previousElementSibling);
-			copyButton.textContent = copied ? "Copied ✓" : "Select";
+			copyButton.textContent = copied ? t.copied : t.select;
 			setTimeout(() => {
-				copyButton.textContent = "Copy";
+				copyButton.textContent = t.copy;
 			}, 1800);
 		});
 	}
