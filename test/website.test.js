@@ -193,8 +193,6 @@ describe("website Chinese translation", () => {
 		assert.match(en, /<link rel="canonical" href="https:\/\/os\.flisk\.si\/">/);
 		assert.match(zh, /<link rel="canonical" href="https:\/\/os\.flisk\.si\/zh\/">/);
 		for (const page of [en, zh]) for (const alt of alternates) assert.ok(page.includes(`<link rel="alternate" ${alt}>`), alt);
-		assert.ok(en.includes('<a href="/zh/" hreflang="zh" lang="zh-Hans">中文</a>'));
-		assert.ok(zh.includes('<a href="/" hreflang="en" lang="en">English</a>'));
 		assert.match(zh, /机器翻译/, "says the text is machine translated");
 	});
 
@@ -209,6 +207,75 @@ describe("website Chinese translation", () => {
 		assert.doesNotMatch(js, /navigator\.language/);
 		assert.match(js, /document\.documentElement\.lang/);
 		assert.ok(js.includes("已复制 ✓"));
+	});
+});
+
+describe("website language picker", () => {
+	const SITE_LANGUAGES = [
+		{ hreflang: "en", lang: "en", name: "English", href: "/" },
+		{ hreflang: "zh", lang: "zh-Hans", name: "中文", href: "/zh/" },
+	];
+	const pages = { en: "index.html", zh: "zh/index.html" };
+
+	// The picker block and its rows, read from the page's header.
+	const picker = (page) => {
+		const block = read(page).match(/<details class="lang-picker">[\s\S]*?<\/details>/)?.[0] ?? "";
+		const rows = [...block.matchAll(/<a href="([^"]+)" hreflang="([^"]+)" lang="([^"]+)"( aria-current="true")?>([^<]+)<\/a>/g)].map(
+			([, href, hreflang, lang, current, name]) => ({ href, hreflang, lang, name, current: Boolean(current) }),
+		);
+		return { block, rows };
+	};
+
+	it("is a real details and summary with the label Language, inside the header nav", () => {
+		for (const page of Object.values(pages)) {
+			const { block } = picker(page);
+			assert.ok(block, `${page} has no language picker`);
+			assert.match(block, /<summary aria-label="Language">/);
+			assert.match(read(page), /<nav class="wrap" aria-label="Site">[\s\S]*<details class="lang-picker">[\s\S]*<\/nav>/);
+		}
+	});
+
+	it("lists exactly the languages the site serves, English first, each in its own name", () => {
+		for (const page of Object.values(pages)) {
+			const { rows } = picker(page);
+			assert.deepEqual(
+				rows.map(({ hreflang, lang, name, href }) => ({ hreflang, lang, name, href })),
+				SITE_LANGUAGES,
+				page,
+			);
+		}
+	});
+
+	it("marks only the current language with aria-current", () => {
+		assert.deepEqual(
+			picker(pages.en).rows.map((row) => row.current),
+			[true, false],
+		);
+		assert.deepEqual(
+			picker(pages.zh).rows.map((row) => row.current),
+			[false, true],
+		);
+	});
+
+	it("shows the current language's label on the pill", () => {
+		assert.match(picker(pages.en).block, /<span>EN<\/span>/);
+		assert.match(picker(pages.zh).block, /<span>中文<\/span>/);
+	});
+
+	it("replaces the old plain-link switcher instead of keeping two", () => {
+		for (const page of Object.values(pages)) {
+			const header = read(page).match(/<header class="top">[\s\S]*?<\/header>/)?.[0] ?? "";
+			assert.ok(header, `${page} has no header`);
+			// Every language link in the header must sit inside the picker's menu: no plain link anywhere else.
+			const outsidePicker = header.replace(/<details class="lang-picker">[\s\S]*?<\/details>/, "");
+			assert.doesNotMatch(outsidePicker, /hreflang=/, `${page} has a language link outside the picker`);
+			assert.equal(header.match(/hreflang=/g)?.length, SITE_LANGUAGES.length, page);
+		}
+	});
+
+	it("never picks a language from the browser", () => {
+		const worker = readFileSync(new URL("../worker.js", site), "utf8");
+		for (const source of [read("site.js"), worker]) assert.doesNotMatch(source, /navigator\.language|accept-language/i);
 	});
 });
 

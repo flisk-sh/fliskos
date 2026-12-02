@@ -52,3 +52,18 @@
 		});
 	}
 })();
+
+// The language picker is a details element. It closes on Escape, which returns focus to its summary, and on a click outside it.
+// The language is never chosen from the browser's settings: each row is a plain link to that language's page.
+(() => {
+	const picker = document.querySelector(".lang-picker");
+	if (!picker) return;
+	document.addEventListener("click", (event) => {
+		if (picker.open && !picker.contains(event.target)) picker.open = false;
+	});
+	document.addEventListener("keydown", (event) => {
+		if (event.key !== "Escape" || !picker.open) return;
+		picker.open = false;
+		picker.querySelector("summary").focus();
+	});
+})();
