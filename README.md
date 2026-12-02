@@ -164,3 +164,5 @@ npm run test:browser
 They cover the sidebar toggle state and dialog names. They use a local fixture server and do not start Flisk projects or open external apps.
 
 The server uses Node.js built-ins only. FliskOS discovers the CLI on `PATH` as `flisk` (preferred) or the legacy `tdk`. Set `FLISK_BIN` (or `TDK_BIN`) to the path of a CLI executable when it is installed under another name or is not on `PATH`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and pull requests.
