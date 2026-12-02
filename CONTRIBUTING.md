@@ -2,7 +2,7 @@
 
 ## Set up and verify
 
-Install Node.js and run `npm ci`. Use `npm test` for the Node.js test suite. For changes to a platform-specific build, also verify on that platform.
+Install Node.js 22.12.0 or newer (the `engines` field in `package.json` requires it) and run `npm ci`. Use `npm test` for the Node.js test suite. For changes to a platform-specific build, also verify on that platform.
 
 ## Submit a change
 
