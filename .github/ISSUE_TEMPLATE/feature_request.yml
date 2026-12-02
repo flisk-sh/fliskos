@@ -1,0 +1,9 @@
+name: Feature request
+description: Suggest an improvement to fliskos
+body:
+  - type: textarea
+    id: detail-1
+    attributes:
+      label: "Describe the requested change and why it would help"
+    validations:
+      required: true
