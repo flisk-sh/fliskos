@@ -9,8 +9,8 @@ import { createGrokGate, gateLoaded } from "../src/grok-gate.js";
 import { AGENT_PROMPT_LIMIT, AgentError, agentEnv, applyAcpUpdate, createAgentHub, createRecorder, decidePermission, describeTool, parseClaudeEvent, parseCodexEvent, parseCursorEvent, promptArg } from "../src/agents.js";
 import { startAppServer } from "../src/app.js";
 
-const FAKE_STREAM = fileURLToPath(new URL("./fixtures/fake-stream-agent.mjs", import.meta.url));
-const FAKE_ACP = fileURLToPath(new URL("./fixtures/fake-acp-agent.mjs", import.meta.url));
+const FAKE_STREAM = fileURLToPath(new URL("../test-support/fake-stream-agent.mjs", import.meta.url));
+const FAKE_ACP = fileURLToPath(new URL("../test-support/fake-acp-agent.mjs", import.meta.url));
 const CLAUDE_TURN = fileURLToPath(new URL("./fixtures/claude-plan-turn.ndjson", import.meta.url));
 
 const hubs = [];

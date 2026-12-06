@@ -158,7 +158,7 @@ The source lives at [flisk-sh/fliskos](https://github.com/flisk-sh/fliskos) (it 
 npm test            # or: bun test test/
 ```
 
-The agent tests run the real Claude Code, Codex and ACP adapters against two fake agents in `test/fixtures/` (a stream-json agent and an ACP agent) and a recorded Claude Code turn, so they need no agent installed and no login.
+The agent tests run the real Claude Code, Codex and ACP adapters against two fake agents in `test-support/` (a stream-json agent and an ACP agent) and a recorded Claude Code turn, so they need no agent installed and no login.
 
 The accessibility checks run separately in Chromium:
 
