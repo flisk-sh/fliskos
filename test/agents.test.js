@@ -1,9 +1,11 @@
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, it } from "node:test";
+import { createGrokGate, gateLoaded } from "../src/grok-gate.js";
 import { AGENT_PROMPT_LIMIT, AgentError, agentEnv, applyAcpUpdate, createAgentHub, createRecorder, decidePermission, describeTool, parseClaudeEvent, parseCodexEvent, parseCursorEvent, promptArg } from "../src/agents.js";
 import { startAppServer } from "../src/app.js";
 
@@ -335,7 +337,7 @@ describe("agent hub: ACP agents", () => {
 
     hub.send(thread.id, { prompt: "Again" });
     const next = lastTurn(await settle(hub, thread.id));
-    assert.match(next.events.at(-1).text, /received:initialize,session\/load,session\/prompt/);
+    assert.match(next.events.at(-1).text, /received:initialize,session\/load,_x\.ai\/hooks\/list,session\/prompt/);
     // The replayed history would otherwise open the transcript (and merge into the first chunk).
     assert.equal(next.events.find((event) => event.kind === "text").text, "Hello");
     assert(!next.events.some((event) => event.text?.includes("OLD HISTORY")));
@@ -365,6 +367,74 @@ describe("agent hub: ACP agents", () => {
     hub.stop(thread.id);
     const stopped = await settle(hub, thread.id);
     assert.equal(lastTurn(stopped).state, "stopped");
+  });
+});
+
+describe("agent hub: the Grok permission gate", () => {
+  const grok = (...extra) => hubWith({ grok: [process.execPath, FAKE_ACP, ...extra] });
+  const run = (hub, prompt) => settle(hub, hub.start({ project: projectFixture(), provider: "grok", mode: "plan", prompt }).id).then(lastTurn);
+
+  it("sends nothing to a Grok that did not load the hook", async () => {
+    const turn = await run(grok("NOHOOKS"), "Hi");
+    assert.equal(turn.state, "failed");
+    assert.match(turn.error, /did not load the FliskOS permission hook/);
+    assert(!turn.events.some((event) => event.kind === "text"));
+  });
+
+  it("stops a turn in which a tool completed without asking", async () => {
+    const turn = await run(grok(), "UNASKED");
+    assert.equal(turn.state, "failed");
+    assert.match(turn.error, /without asking FliskOS/);
+  });
+
+  it("keeps a leading slash from running a Grok slash command", async () => {
+    const turn = await run(grok(), "/always-approve");
+    assert(turn.events.at(-1).text.endsWith(`prompt:${JSON.stringify("\u200B/always-approve")}`));
+  });
+
+  it("writes a hook that asks, with no shell, and recognizes only that hook", () => {
+    const gate = createGrokGate();
+    try {
+      const [hook] = JSON.parse(readFileSync(join(gate.dir, "hooks", "hooks.json"), "utf8")).hooks.PreToolUse[0].hooks;
+      assert.equal(hook.failClosed, true);
+      const answer = spawnSync(hook.command, hook.args, { input: "{}", encoding: "utf8" });
+      assert.equal(JSON.parse(answer.stdout).decision, "ask");
+      const loaded = { event: "pre_tool_use", matcher: null, disabled: false, sourceDir: join(gate.dir, "hooks") };
+      assert.equal(gateLoaded({ hooks: [loaded] }, gate.dir), true);
+      for (const wrong of [{ matcher: "Bash" }, { disabled: true }, { event: "post_tool_use" }, { sourceDir: gate.dir }]) {
+        assert.equal(gateLoaded({ hooks: [{ ...loaded, ...wrong }] }, gate.dir), false);
+      }
+    } finally {
+      gate.remove();
+    }
+  });
+
+  it("allows listing a folder and refuses what else Grok files under other", () => {
+    const options = [{ optionId: "yes", kind: "allow_once" }, { optionId: "no", kind: "reject_once" }];
+    const ask = (kind, variant) => decidePermission({ toolCall: { kind, rawInput: { variant } }, options }, "edit").allowed;
+    assert.equal(ask("other", "ListDir"), true);
+    assert.equal(ask("other", "Monitor"), false);
+    assert.equal(ask("execute", "Bash"), false);
+  });
+});
+
+describe("agent hub: Stop", () => {
+  const alive = (pid) => {
+    try { return process.kill(pid, 0); } catch { return false; }
+  };
+
+  it("ends background processes that have their own process group", { skip: process.platform === "win32" }, async () => {
+    const hub = hubWith({ fx: [process.execPath, FAKE_ACP] });
+    const thread = hub.start({ project: projectFixture(), provider: "fx", mode: "plan", prompt: "SPAWN and WAIT" });
+    const pid = await until(() => Number.parseInt(lastTurn(hub.get(thread.id)).events.find((event) => event.text?.startsWith("background:"))?.text.slice(11), 10));
+    try {
+      await until(() => lastTurn(hub.get(thread.id)).events.some((event) => event.text?.startsWith("permission:")));
+      assert.equal(alive(pid), true);
+      hub.stop(thread.id);
+      await until(() => !alive(pid));
+    } finally {
+      if (alive(pid)) process.kill(pid, "SIGKILL");
+    }
   });
 });
 

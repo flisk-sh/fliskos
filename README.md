@@ -29,10 +29,17 @@ Recent logs, failed config runs and doctor issues can have **Inspect with** link
 | Claude Code | `claude -p --output-format stream-json` | `--permission-mode plan` | `--permission-mode acceptEdits`; shell commands run only if your Claude Code settings allow them |
 | Codex | `codex exec --experimental-json` | `--sandbox read-only` | `--sandbox workspace-write`: edits and sandboxed commands, no network |
 | Cursor Agent | `cursor-agent -p --output-format stream-json` | `--mode plan` | edits; shell commands run only if your Cursor settings allow them |
-| Grok Build | `grok agent stdio` (ACP) | every edit or command it asks for is refused | file edits it asks for are allowed, commands are refused |
-| fx | `fx acp` (ACP) | the same as Grok | the same as Grok |
+| Grok Build | `grok agent --no-leader --plugin-dir <FliskOS hook> stdio` (ACP) | reads, searches and folder listings, **also outside the project**; everything else is refused | the same, plus file edits, **also outside the project**; commands are refused |
+| fx | `fx acp` (ACP) | edits and commands it asks about are refused | edits it asks about are allowed, commands it asks about are refused |
 
 Grok and fx speak the [Agent Client Protocol](https://agentclientprotocol.com). FliskOS answers their permission requests by the thread's mode with `allow_once` or `reject_once`, never `allow_always`, so nothing is written into the agent's own settings. It offers them no file system or terminal of its own.
+
+**What is enforced.** An ACP agent only asks about what it chooses to.
+
+- **Grok** on its own runs read-only commands, `mkdir`, `touch` and whatever your allow rules (Claude Code's included) cover without asking. FliskOS therefore loads a `PreToolUse` hook for that one process which makes every tool call ask. Before sending your message it checks that Grok loaded the hook, and sends nothing if not; a tool that completes without having asked stops the turn. Grok ends the turn when a call is refused.
+- **Not covered for Grok:** your own Grok hooks and MCP servers still start (in a folder you trusted, the project's too), and an `@path` in a message puts that file in the prompt without a tool call. Checked with Grok 1.0.92 and a scripted local model, not with xAI's models; hosted tools such as xAI's web search, and Windows, are not checked.
+- **fx** is not made to ask, and what it runs without asking has not been checked. Treat its modes as no sandbox.
+- **Stop** ends the agent and the processes it started, including background ones with their own process group (macOS and Linux by parent id, Windows with `taskkill /T`). A process that has already detached from its parent (`nohup … &` in a shell that exited) survives.
 
 - **Your logins, your keys.** FliskOS never asks for an API key. An agent that is not signed in fails its first message with its own error and the command to fix it (for example `grok login`); run it once in a terminal.
 - **Stack status.** The first message of a thread can carry a short summary of the project's stack (resources, status, URLs, and the `flisk` commands to inspect it). It goes to the agent after your words and is not shown as part of your message.

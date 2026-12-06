@@ -1,11 +1,12 @@
 // The agent runner: drives the coding-agent CLIs installed on this machine (Claude Code, Codex, Cursor Agent,
 // Grok Build and fx) inside a Flisk project, one process per turn, and keeps each conversation as a thread.
 // FliskOS holds no model keys: every agent runs on the login the user already has for it.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
+import { createGrokGate, gateLoaded } from "./grok-gate.js";
 import { executableNames, windowsLaunch, windowsSearchDirs } from "./windows.js";
 
 export const AGENT_MODES = ["plan", "edit"];
@@ -19,11 +20,16 @@ const TURN_TIMEOUT_MS = 30 * 60_000;
 const VERSION_TTL_MS = 60_000;
 const THREAD_ID_RE = /^[a-f0-9]{12}$/;
 
-// ACP agents ask before they act. Reading is always allowed, "Edit files" adds edits, and commands are always refused.
+// FliskOS answers ACP permission requests: reading is allowed, "Edit files" adds edits, the rest is refused. An agent
+// only asks for what it chooses to, so this covers Grok (made to ask for every call, see grok-gate.js) but not fx.
 const READ_KINDS = ["read", "search", "fetch", "think"];
-const ACP_MODES = {
-  plan: "Reads freely. Every edit or command it asks for is refused.",
-  edit: "File edits it asks for are allowed. Commands are refused.",
+const GROK_MODES = {
+  plan: "Reads and searches, also outside the project. Edits, commands and other tools are refused, which ends the turn.",
+  edit: "Edits files, also outside the project. Commands and other tools are refused, which ends the turn.",
+};
+const FX_MODES = {
+  plan: "Edits and commands fx asks about are refused. FliskOS cannot stop what fx runs without asking.",
+  edit: "File edits fx asks about are allowed, commands refused. FliskOS cannot stop what fx runs without asking.",
 };
 
 export class AgentError extends Error {
@@ -83,10 +89,11 @@ export const AGENT_PROVIDERS = [
     label: "Grok Build",
     binaries: ["grok"],
     transport: "acp",
-    acpArgs: ["agent", "stdio"],
+    gated: true,
+    acpArgs: (gateDir) => ["agent", "--no-leader", "--plugin-dir", gateDir, "stdio"],
     install: "https://x.ai/cli",
     login: "grok login",
-    modes: ACP_MODES,
+    modes: GROK_MODES,
   },
   {
     id: "fx",
@@ -96,7 +103,7 @@ export const AGENT_PROVIDERS = [
     acpArgs: ["acp"],
     install: "https://fx.sh",
     login: "fx login",
-    modes: ACP_MODES,
+    modes: FX_MODES,
   },
 ];
 
@@ -300,7 +307,9 @@ export function applyAcpUpdate(update, rec) {
 // so nothing is remembered in the agent's own settings.
 export function decidePermission(params, mode) {
   const kind = params?.toolCall?.kind ?? "other";
-  const wanted = READ_KINDS.includes(kind) || (mode === "edit" && kind === "edit");
+  // Grok files its directory listing under "other".
+  const lists = params?.toolCall?.rawInput?.variant === "ListDir";
+  const wanted = READ_KINDS.includes(kind) || lists || (mode === "edit" && kind === "edit");
   const options = Array.isArray(params?.options) ? params.options : [];
   const pick = wanted
     ? options.find((option) => option?.kind === "allow_once")
@@ -373,10 +382,12 @@ export function createRecorder(turn, changed = () => {}) {
 }
 
 // ---------- ACP client for one turn ----------
-function acpTurn({ child, provider, cwd, prompt, mode, resume, rec, version }) {
+function acpTurn({ child, provider, cwd, prompt, mode, resume, rec, version, gateDir }) {
   let nextId = 1;
   let live = false;
   let sessionId = null;
+  let refused = false;
+  const asked = new Set();
   const pending = new Map();
   const send = (message) => {
     if (!child.stdin.destroyed && child.stdin.writable) child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
@@ -398,12 +409,23 @@ function acpTurn({ child, provider, cwd, prompt, mode, resume, rec, version }) {
     }
     // Loading a session replays its history as updates; only this turn's updates are recorded.
     if (message.method === "session/update") {
-      if (live) applyAcpUpdate(message.params?.update, rec);
+      if (!live) return;
+      const update = message.params?.update;
+      applyAcpUpdate(update, rec);
+      // A call that ran without asking means the gate is not in force (an always-approve setting, say).
+      if (gateDir && update?.status === "completed" && update.toolCallId && !asked.has(update.toolCallId)) {
+        rec.finish({ ok: false, error: `${provider.label} ran a tool without asking FliskOS, so the turn was stopped. Check its permission settings.` });
+        child.kill("SIGKILL");
+      }
       return;
     }
     if (message.method === "session/request_permission" && message.id != null) {
       const decision = decidePermission(message.params, mode);
-      const call = message.params?.toolCall ?? {};
+      const raw = message.params?.toolCall ?? {};
+      // Grok appends which hook asked to the title; the transcript keeps only the action.
+      const call = gateDir && raw.title ? { ...raw, title: raw.title.split(" — hook '")[0] } : raw;
+      if (call.toolCallId) asked.add(call.toolCallId);
+      refused ||= !decision.allowed;
       rec.add({ kind: "status", text: `${decision.allowed ? "Allowed" : "Refused"}: ${oneLine(call.title || call.kind || "a tool call")}` });
       if (!decision.allowed && call.toolCallId) rec.upsert(`tool:${call.toolCallId}`, { kind: "tool", title: call.title ? oneLine(call.title, 300) : undefined, status: "refused" });
       send({ id: message.id, result: decision.response });
@@ -423,9 +445,15 @@ function acpTurn({ child, provider, cwd, prompt, mode, resume, rec, version }) {
     }
     if (typeof sessionId !== "string" || !sessionId) throw new Error(`${provider.label} did not open a session.`);
     rec.session(sessionId);
+    if (gateDir && !gateLoaded(await request("_x.ai/hooks/list", { sessionId }).catch(() => null), gateDir)) {
+      throw new Error(`${provider.label} did not load the FliskOS permission hook, so nothing was sent to it. Update it and try again.`);
+    }
     live = true;
-    const result = await request("session/prompt", { sessionId, prompt: [{ type: "text", text: prompt }] });
+    // A leading "/" would run one of Grok's own slash commands, which can turn approval off; U+200B keeps it text.
+    const text = gateDir && prompt.trimStart().startsWith("/") ? `\u200B${prompt}` : prompt;
+    const result = await request("session/prompt", { sessionId, prompt: [{ type: "text", text }] });
     const reason = result?.stopReason ?? "end_turn";
+    if (gateDir && refused && reason === "cancelled") rec.add({ kind: "status", text: `${provider.label} ends the turn when a call is refused.` });
     rec.finish({ ok: reason === "end_turn", stopped: reason === "cancelled", error: `${provider.label} stopped: ${reason}.` });
   })();
   return {
@@ -439,6 +467,34 @@ function acpTurn({ child, provider, cwd, prompt, mode, resume, rec, version }) {
       pending.clear();
     },
   };
+}
+
+// ---------- Stopping an agent and what it started ----------
+// Background commands often get a process group of their own, so the tree is found by parent id, while the agent is
+// still alive. A process whose parent already exited belongs to the system and cannot be traced back.
+export function descendants(pid) {
+  if (!pid || process.platform === "win32") return [];
+  const listed = spawnSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8", timeout: 5000 });
+  const children = new Map();
+  for (const line of String(listed.stdout ?? "").split("\n")) {
+    const [id, parent] = line.trim().split(/\s+/).map(Number);
+    if (id) children.set(parent, [...(children.get(parent) ?? []), id]);
+  }
+  const found = [...(children.get(pid) ?? [])];
+  for (let index = 0; index < found.length; index += 1) found.push(...(children.get(found[index]) ?? []));
+  return found;
+}
+
+function signalAll(pids, signal) {
+  for (const pid of pids) try { process.kill(pid, signal); } catch {}
+}
+
+function killTree(child, signal, known = []) {
+  if (child.exitCode != null || child.signalCode != null) return signalAll(known, signal);
+  // Windows has no signals; taskkill ends the whole tree.
+  if (process.platform === "win32" && child.pid) spawnSync("taskkill", ["/T", "/F", "/PID", String(child.pid)], { windowsHide: true, timeout: 5000 });
+  signalAll(new Set([...known, ...descendants(child.pid)]), signal);
+  child.kill(signal);
 }
 
 // ---------- Threads ----------
@@ -539,13 +595,17 @@ export function createAgentHub({ dir = null, providers = AGENT_PROVIDERS, locate
     // The stack summary goes after the user's own words, and only to the agent, not into the transcript.
     const fullPrompt = context ? `${prompt}\n\n---\n${context}` : prompt;
     const resume = thread.session;
-    const args = provider.transport === "acp" ? provider.acpArgs : provider.args({ mode: thread.mode, resume, prompt: fullPrompt });
+    let gate = null;
+    let args;
     const pipeIn = provider.transport === "acp" || provider.stdin;
     let child;
     try {
+      if (provider.gated) gate = createGrokGate();
+      args = provider.transport !== "acp" ? provider.args({ mode: thread.mode, resume, prompt: fullPrompt }) : gate ? provider.acpArgs(gate.dir) : provider.acpArgs;
       const started = windowsLaunch(launch.command, [...launch.prefix, ...args], { env });
       child = spawnProcess(started.command, started.args, { ...started.options, cwd: thread.root, env: agentEnv(env), stdio: [pipeIn ? "pipe" : "ignore", "pipe", "pipe"], windowsHide: true });
     } catch (error) {
+      gate?.remove();
       rec.finish({ ok: false, error: `Could not start ${provider.label}: ${error instanceof Error ? error.message : String(error)}` });
       return;
     }
@@ -567,7 +627,7 @@ export function createAgentHub({ dir = null, providers = AGENT_PROVIDERS, locate
     };
 
     if (provider.transport === "acp") {
-      entry.acp = acpTurn({ child, provider, cwd: thread.root, prompt: fullPrompt, mode: thread.mode, resume, rec, version: appVersion });
+      entry.acp = acpTurn({ child, provider, cwd: thread.root, prompt: fullPrompt, mode: thread.mode, resume, rec, version: appVersion, gateDir: gate?.dir ?? null });
       entry.acp.run.catch((error) => {
         rec.finish({ ok: false, stopped: entry.stopped, error: failure(error instanceof Error ? error.message : String(error)) });
       }).finally(() => {
@@ -600,12 +660,13 @@ export function createAgentHub({ dir = null, providers = AGENT_PROVIDERS, locate
     child.stderr.on("data", (chunk) => { stderr = tail(stderr, chunk.toString()); });
     const timer = setTimeout(() => {
       rec.finish({ ok: false, error: `${provider.label} ran longer than ${Math.round(turnTimeoutMs / 60_000)} minutes and was stopped.` });
-      child.kill("SIGTERM");
+      killTree(child, "SIGTERM");
     }, turnTimeoutMs);
     timer.unref?.();
     const done = (code, error) => {
       clearTimeout(timer);
       release();
+      gate?.remove();
       entry.acp?.fail(new Error(failure(`${provider.label} exited.`)));
       if (error) rec.finish({ ok: false, error: `Could not start ${provider.label}: ${error.message}` });
       // An ACP turn ends with its prompt answer, so an ACP agent that exits first failed whatever its exit code.
@@ -672,13 +733,15 @@ export function createAgentHub({ dir = null, providers = AGENT_PROVIDERS, locate
       const entry = running.get(id);
       if (!entry) throw new AgentError(409, "Nothing is running in this thread.");
       entry.stopped = true;
-      const exited = () => entry.child.exitCode != null || entry.child.signalCode != null;
+      // Noted now: once the agent exits, what it started can no longer be traced to it.
+      const started = new Set(descendants(entry.child.pid));
+      const kill = (signal) => killTree(entry.child, signal, started);
       // An ACP agent is asked to cancel first and gets a second to wrap up; a stream agent is stopped at once.
       if (entry.acp) {
         entry.acp.cancel();
-        setTimeout(() => { if (!exited()) entry.child.kill("SIGTERM"); }, 1000).unref?.();
-      } else entry.child.kill("SIGTERM");
-      setTimeout(() => { if (!exited()) entry.child.kill("SIGKILL"); }, 3000).unref?.();
+        setTimeout(() => kill("SIGTERM"), 1000).unref?.();
+      } else kill("SIGTERM");
+      setTimeout(() => kill("SIGKILL"), 3000).unref?.();
       return { ok: true };
     },
     remove(id) {
@@ -695,7 +758,7 @@ export function createAgentHub({ dir = null, providers = AGENT_PROVIDERS, locate
     shutdown() {
       for (const entry of running.values()) {
         entry.stopped = true;
-        entry.child.kill("SIGTERM");
+        killTree(entry.child, "SIGTERM");
       }
       for (const thread of threads.values()) save(thread);
     },
