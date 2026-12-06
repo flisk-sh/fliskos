@@ -42,7 +42,7 @@ async function api(url, options = {}) {
 const PENDING_STATES = new Set(["building", "starting", "settling", "in_progress", "in-progress", "pending"]);
 
 function statusClass(value) {
-  if (value === "ready" || value === "running") return "ready";
+  if (value === "ready" || value === "running" || value === "running-without-tilt") return "ready";
   if (value === "error" || value === "failed") return "error";
   if (PENDING_STATES.has(value)) return "pending";
   return "";
@@ -51,6 +51,7 @@ function statusClass(value) {
 function statusLabel(value) {
   if (value === "ready") return "Ready";
   if (value === "running") return "Running";
+  if (value === "running-without-tilt") return "Running · Tilt off";
   if (value === "error" || value === "failed") return "Error";
   if (value === "stopped" || value === "not-running") return "Stopped";
   if (!value) return "Unknown";
@@ -128,11 +129,20 @@ function menuButton(items) {
   return `<div class="menu-wrap"><button class="icon-btn" type="button" data-menu title="More actions" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="10" r="1.5" fill="currentColor"/><circle cx="10" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1.5" fill="currentColor"/></svg></button><div class="menu" role="menu" hidden>${items.map((item) => item === "-" ? `<hr>` : `<button type="button" role="menuitem" data-action="${esc(item.action)}" data-iconed="1" ${Object.entries(item.data || {}).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")}><svg viewBox="0 0 20 20" aria-hidden="true">${ICONS[ACTION_ICONS[item.action]] || ""}</svg>${esc(item.label)}</button>`).join("")}</div></div>`;
 }
 
-// Start is disabled while the project runs and Stop while it is stopped. Unknown state (pending or unreadable) leaves both enabled.
+function projectRuntimeState(project) {
+  if (project.tiltRunning) return "running";
+  // The CLI reports a completed one-shot job as ready too, but it has no process left to stop.
+  const hasLiveResource = (project.resources || []).some((resource) =>
+    (resource.status === "ready" || resource.status === "running") && resource.statusReason !== "finished");
+  return hasLiveResource ? "running-without-tilt" : "stopped";
+}
+
+// Start is still available without Tilt, so it can be started again. Stop remains available for live resources.
+// Unknown state (pending or unreadable) leaves both enabled.
 function actionSet(project, scope = "project", name = "") {
   const known = !project.pending && !project.error;
-  const running = Boolean(project.tiltRunning);
-  return `<div class="row-actions">${actionButton("start", project, scope, name, "Start", "", known && running)}${scope === "project" ? `${actionButton("stop", project, scope, name, "Stop", "", known && !running)}${actionButton("restart", project, scope, name, "Restart")}` : ""}</div>`;
+  const running = projectRuntimeState(project) !== "stopped";
+  return `<div class="row-actions">${actionButton("start", project, scope, name, "Start", "", known && project.tiltRunning)}${scope === "project" ? `${actionButton("stop", project, scope, name, "Stop", "", known && !running)}${actionButton("restart", project, scope, name, "Restart")}` : ""}</div>`;
 }
 
 // UI state lives in a file via /api/state: the page origin (random port) changes every launch, so browser storage would forget it.
@@ -240,7 +250,7 @@ function tokenBarMarkup(tokens, label, inline = false) {
 function overviewGauges(ready, resources) {
   const scores = projects.map((project) => doctors.get(project.id)?.score).filter((score) => typeof score === "number");
   const average = scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : null;
-  const running = projects.filter((project) => project.tiltRunning).length;
+  const running = projects.filter((project) => projectRuntimeState(project) !== "stopped").length;
   const failed = projects.filter((project) => doctors.get(project.id)?.error).length;
   const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : null);
   const healthCaption = scores.length
@@ -269,8 +279,8 @@ function renderOverview() {
   const rows = visible.map((project) => {
     const conflicts = (project.conflicts || []).length;
     return `<div class="project-row">
-      <button class="project-open" type="button" data-select-project="${esc(project.id)}">${symbolMarkup(project.name, project.error ? "error" : project.tiltRunning ? "ready" : "")}<span class="row-title"><strong>${esc(project.name)}${pinnedProjects.has(project.id) ? PIN_GLYPH : ""}</strong><small>${esc(project.path)}</small></span></button>
-      ${project.pending ? `<span class="status-label"><i class="state-dot"></i>Checking…</span>` : project.error ? `<span class="status-label"><i class="state-dot error"></i>Unavailable</span>` : statusMarkup(project.tiltRunning ? "running" : "stopped")}
+      <button class="project-open" type="button" data-select-project="${esc(project.id)}">${symbolMarkup(project.name, project.error ? "error" : statusClass(projectRuntimeState(project)))}<span class="row-title"><strong>${esc(project.name)}${pinnedProjects.has(project.id) ? PIN_GLYPH : ""}</strong><small>${esc(project.path)}</small></span></button>
+      ${project.pending ? `<span class="status-label"><i class="state-dot"></i>Checking…</span>` : project.error ? `<span class="status-label"><i class="state-dot error"></i>Unavailable</span>` : statusMarkup(projectRuntimeState(project))}
       ${scoreMarkup(project)}
       <span class="row-meta resources-count ${project.error ? "row-error" : ""}" ${project.error ? `title="${esc(project.error)}"` : ""}>${project.pending ? "" : project.error ? esc(shortText(project.error, 60)) : `<span class="res-text">${(project.resources || []).length} resources</span>${conflicts ? ` <span class="badge warn" title="${conflicts} configured port conflicts">${conflicts} conflicts</span>` : ""}${doctors.get(project.id)?.error ? ` <span class="badge bad" title="${esc(doctors.get(project.id).error)}">Doctor failed</span>` : ""}`}</span>
       ${actionSet(project, "project", "", true)}
@@ -337,7 +347,7 @@ function renderDetail(project) {
         { action: "hide-project", label: hidden.has(project.id) ? "Unhide project" : "Hide project", data: { project: project.id } },
       ])}</div></div>
     ${progressMarkup(project.id)}
-    <div class="detail-meta">${project.pending ? `<span class="status-label"><i class="state-dot"></i>Checking status…</span>` : project.error ? `<span class="status-label"><i class="state-dot error"></i>Unavailable</span>` : `${statusMarkup(project.tiltRunning ? "running" : "stopped")}<span class="meta-item">${resources.length} resources</span><span class="meta-item">${realStackCount} stack${realStackCount === 1 ? "" : "s"}</span>`}<span hidden></span></div>
+    <div class="detail-meta">${project.pending ? `<span class="status-label"><i class="state-dot"></i>Checking status…</span>` : project.error ? `<span class="status-label"><i class="state-dot error"></i>Unavailable</span>` : `${statusMarkup(projectRuntimeState(project))}<span class="meta-item">${resources.length} resources</span><span class="meta-item">${realStackCount} stack${realStackCount === 1 ? "" : "s"}</span>`}<span hidden></span></div>
     ${tokenBarMarkup(project.tokens, "Generated share (est.)", true)}
     ${ports ? `<div class="ports">${ports}</div>` : ""}${conflictDetails}
     ${doctorSection(project)}
