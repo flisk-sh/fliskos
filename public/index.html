@@ -909,19 +909,26 @@
       .button:hover:not(:disabled), .native .button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--lg-shadow), 0 12px 30px rgba(0, 0, 0, .12), var(--lg-inner); }
       .button:active:not(:disabled), .native .button:active:not(:disabled) { transform: scale(.93) translateY(1px); transition-duration: .06s; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .28), 0 1px 1px rgba(0, 0, 0, .1); }
 
-      /* Main action: cool teal-to-indigo glass */
+      /* Opaque fills keep white primary labels readable over either theme. */
+      :root {
+        --primary-fill: linear-gradient(135deg, #0a5c6d, #403eab);
+        --primary-fill-hover: linear-gradient(135deg, #116777, #4946b9);
+        --primary-fill-press: linear-gradient(135deg, #084c5a, #343292);
+        --primary-sheen: linear-gradient(180deg, rgba(255, 255, 255, .12), transparent 53%);
+      }
       .button.primary, .native .button.primary {
-        background: var(--lg-sheen) padding-box, linear-gradient(135deg, color-mix(in srgb, var(--cool-a) 74%, transparent), color-mix(in srgb, var(--cool-b) 78%, transparent)) padding-box, var(--lg-rim) border-box;
+        background: var(--primary-sheen) padding-box, var(--primary-fill) padding-box, var(--lg-rim) border-box;
         box-shadow: 0 6px 20px color-mix(in srgb, var(--cool-b) 34%, transparent), 0 2px 6px color-mix(in srgb, var(--cool-a) 25%, transparent), var(--lg-inner);
         text-shadow: 0 1px 1px rgba(10, 20, 80, .3); }
       .button.primary:hover:not(:disabled), .native .button.primary:hover:not(:disabled) {
-        background: var(--lg-sheen) padding-box, linear-gradient(135deg, color-mix(in srgb, var(--cool-a) 88%, transparent), color-mix(in srgb, var(--cool-b) 90%, transparent)) padding-box, var(--lg-rim) border-box;
+        background: var(--primary-sheen) padding-box, var(--primary-fill-hover) padding-box, var(--lg-rim) border-box;
         box-shadow: 0 10px 28px color-mix(in srgb, var(--cool-b) 42%, transparent), 0 2px 8px color-mix(in srgb, var(--cool-a) 30%, transparent), var(--lg-inner); }
       .button.primary:active:not(:disabled), .native .button.primary:active:not(:disabled) {
-        background: linear-gradient(135deg, color-mix(in srgb, var(--cool-a) 70%, transparent), color-mix(in srgb, var(--cool-b) 74%, transparent)) padding-box, var(--lg-rim) border-box;
+        background: var(--primary-fill-press) padding-box, var(--lg-rim) border-box;
         box-shadow: inset 0 2px 6px rgba(10, 20, 80, .4); }
-      .row-actions .button.primary { background: linear-gradient(135deg, color-mix(in srgb, var(--cool-a) 80%, transparent), color-mix(in srgb, var(--cool-b) 82%, transparent)); color: #fff; }
-      .row-actions .button.primary:hover:not(:disabled) { background: linear-gradient(135deg, var(--cool-a), var(--cool-b)); }
+      .row-actions .button.primary { background: var(--primary-fill); color: #fff; }
+      .row-actions .button.primary:hover:not(:disabled) { background: var(--primary-fill-hover); }
+      .row-actions .button.primary:active:not(:disabled) { background: var(--primary-fill-press); }
       .row-actions .button:active:not(:disabled) { transform: scale(.92); transition-duration: .06s; }
       .icon-btn[data-action="start"] { color: var(--cool-b); }
       .icon-btn:active { transform: scale(.86); transition: transform .06s ease; }
