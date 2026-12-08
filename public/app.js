@@ -215,7 +215,7 @@ function pinnedResourcesPanel() {
     rows.push(`<div class="resource-row pinned-row">
       <div class="resource-name" title="${esc(resource.name)}">${esc(resource.name)}<span class="resource-type">${esc(project.name)}${resource.type ? ` · ${esc(resource.type)}` : ""}</span></div>
       ${statusMarkup(resource.status)}
-      ${resource.url ? `<a class="resource-url" href="${esc(resource.url)}" target="_blank" rel="noreferrer">${esc(resource.url)}</a>` : `<span class="resource-url">No endpoint</span>`}
+      ${resource.url ? `<a class="resource-url" href="${esc(resource.url)}" title="${esc(resource.url)}" target="_blank" rel="noreferrer">${esc(resource.url)}</a>` : `<span class="resource-url">No endpoint</span>`}
       <div class="resource-actions">${iconButton("start", `Start ${resource.name}`, { project: project.id, scope: "resource", name: resource.name })}${iconButton("logs", "Recent logs", { project: project.id, name: resource.name })}${iconButton("pin-resource", "Unpin resource", { project: project.id, name: resource.name, pinned: "1" })}</div>
     </div>`);
   }
@@ -269,7 +269,7 @@ function renderOverview() {
   const rows = visible.map((project) => {
     const conflicts = (project.conflicts || []).length;
     return `<div class="project-row">
-      <button class="project-open" type="button" data-select-project="${esc(project.id)}">${symbolMarkup(project.name, project.error ? "error" : project.tiltRunning ? "ready" : "")}<span class="row-title"><strong>${esc(project.name)}${pinnedProjects.has(project.id) ? PIN_GLYPH : ""}</strong><small>${esc(project.path)}</small></span></button>
+      <button class="project-open" type="button" data-select-project="${esc(project.id)}">${symbolMarkup(project.name, project.error ? "error" : project.tiltRunning ? "ready" : "")}<span class="row-title"><strong>${esc(project.name)}${pinnedProjects.has(project.id) ? PIN_GLYPH : ""}</strong><small title="${esc(project.path)}">${esc(project.path)}</small></span></button>
       ${project.pending ? `<span class="status-label"><i class="state-dot"></i>Checking…</span>` : project.error ? `<span class="status-label"><i class="state-dot error"></i>Unavailable</span>` : statusMarkup(project.tiltRunning ? "running" : "stopped")}
       ${scoreMarkup(project)}
       <span class="row-meta resources-count ${project.error ? "row-error" : ""}" ${project.error ? `title="${esc(project.error)}"` : ""}>${project.pending ? "" : project.error ? esc(shortText(project.error, 60)) : `<span class="res-text">${(project.resources || []).length} resources</span>${conflicts ? ` <span class="badge warn" title="${conflicts} configured port conflicts">${conflicts} conflicts</span>` : ""}${doctors.get(project.id)?.error ? ` <span class="badge bad" title="${esc(doctors.get(project.id).error)}">Doctor failed</span>` : ""}`}</span>
@@ -320,7 +320,7 @@ function renderDetail(project) {
     const resourcesMarkup = items.length ? items.map((resource) => `<div class="resource-row">
       <div class="resource-name" title="${esc(resource.name)}"><i class="state-dot ${statusClass(resource.status)} row-dot"></i>${esc(resource.name)}${resource.type ? `<span class="resource-type">${esc(resource.type)}</span>` : `<span class="resource-type">Type not reported</span>`}</div>
       ${statusMarkup(resource.status)}
-      ${resource.url ? `<a class="resource-url" href="${esc(resource.url)}" target="_blank" rel="noreferrer">${esc(resource.url)}</a>` : `<span class="resource-url">No endpoint</span>`}
+      ${resource.url ? `<a class="resource-url" href="${esc(resource.url)}" title="${esc(resource.url)}" target="_blank" rel="noreferrer">${esc(resource.url)}</a>` : `<span class="resource-url">No endpoint</span>`}
       <div class="resource-actions">${iconButton("start", `Start ${resource.name}`, { project: project.id, scope: "resource", name: resource.name })}${iconButton("move-resource", "Move to another stack", { project: project.id, name: resource.name, stack: resource.stack || "" })}${iconButton("logs", "Recent logs", { project: project.id, name: resource.name })}${iconButton("pin-resource", pinnedResources.has(`${project.id}/${resource.name}`) ? "Unpin resource" : "Pin resource", { project: project.id, name: resource.name, pinned: pinnedResources.has(`${project.id}/${resource.name}`) ? "1" : "0" })}</div>
     </div>`).join("") : `<div class="resource-row"><span class="resource-name">No resources assigned</span></div>`;
     const quickActions = key === UNASSIGNED_KEY ? "" : `<div class="stack-quick">${iconButton("start", `Start stack ${name}`, { project: project.id, scope: "stack", name })}</div>`;
