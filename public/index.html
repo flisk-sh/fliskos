@@ -476,7 +476,7 @@
       .bar { display: flex; gap: 3px; height: 8px; border-radius: 99px; overflow: hidden; background: var(--track); max-width: 420px; }
       .bar i { display: block; min-width: 6px; border-radius: 99px; }
       .bar .pass { background: var(--g-ring); } .bar .warning { background: var(--a-ring); } .bar .fail { background: var(--r-ring); }
-      .project-row { grid-template-columns: minmax(200px, 1.5fr) 110px 56px minmax(110px, .7fr) auto; }
+      .project-row { grid-template-columns: minmax(200px, 1.5fr) 110px 56px minmax(max-content, .7fr) auto; }
       .project-row > .ring { justify-self: center; }
       @media (max-width: 840px) { .gauges { grid-template-columns: 1fr; } }
       .token-bar { display: flex; align-items: center; gap: 14px; margin: -12px 0 28px; padding: 14px 18px; border: 1px solid var(--line-soft); border-radius: 16px; background: var(--surface); }
