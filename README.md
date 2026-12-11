@@ -91,6 +91,8 @@ flisk upgrade --yes
 
 Requires Node.js 22.12 or newer, or Bun, and the Flisk CLI on `PATH`.
 
+If you use nvm, run `nvm install` once and `nvm use` from the checkout to select Node.js 22.12.0 from `.nvmrc`.
+
 ```sh
 npm start
 npm start -- --project ~/src/storefront --project ~/src/billing
