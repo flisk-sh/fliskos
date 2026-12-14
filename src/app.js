@@ -508,7 +508,7 @@ export function runTdk(project, args, { binary = CLI_FALLBACK_NAME, timeoutMs = 
 
 export const MANUAL_UPDATE_COMMAND = "curl -fsSL https://flisk.sh/install.sh | sh";
 export const MIN_CLI_VERSION = null;
-const INSTALL_URL = "https://github.com/flisk-sh/flisk#install";
+const INSTALL_URL = "https://github.com/flisk-sh/flisk-cli#install";
 // The CLI starts and stops through `up` and `down` (no scoped start/stop/restart exist).
 const LIFECYCLE_COMMANDS = ["up", "down"];
 
