@@ -21,6 +21,25 @@ beforeEach(async () => {
 });
 afterEach(async () => page?.close());
 
+test("the tab title follows the overview, project and new project form", async () => {
+  await page.goto(app.url);
+  assert.equal(await page.title(), "FliskOS");
+
+  await page.locator(".project-open:visible").first().click();
+  await page.locator(".detail-title").waitFor();
+  assert.equal(await page.title(), "Alpha · FliskOS");
+
+  await page.locator("#new-project-nav").click();
+  const dialog = page.getByRole("dialog", { name: "New project", exact: true });
+  await dialog.waitFor();
+  assert.equal(await page.title(), "New project · FliskOS");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.waitForFunction(() => document.title === "Alpha · FliskOS");
+
+  await page.locator("#overview-nav").click();
+  assert.equal(await page.title(), "FliskOS");
+});
+
 // Below 641px the header is a column, so the title block must not keep the 320px flex-basis it has in the row layout.
 for (const width of [390, 600, 640]) {
   test(`project header has no blank gap at ${width}px`, async () => {

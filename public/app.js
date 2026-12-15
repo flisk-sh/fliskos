@@ -2,6 +2,9 @@ const token = document.querySelector('meta[name="flisk-token"]').content;
 const content = document.querySelector("#content");
 const projectList = document.querySelector("#project-list");
 const search = document.querySelector("#search");
+const formDialog = document.querySelector("#form-dialog");
+const appTitle = document.title;
+let viewTitle = appTitle;
 let projects = [];
 let selectedProjectId = null;
 // "agents" or "apps" while one of those views is open (both live in os.js); null shows the projects.
@@ -390,6 +393,11 @@ function syncNav() {
   document.querySelector("#apps-nav").classList.toggle("active", page === "apps");
 }
 
+function syncDocumentTitle() {
+  const formTitle = formDialog.open && formDialog.querySelector("[data-tab-title]")?.dataset.tabTitle;
+  document.title = formTitle ? `${formTitle} · ${appTitle}` : viewTitle;
+}
+
 function render() {
   const view = page ?? selectedProjectId ?? "overview";
   const scrollTop = view === lastView ? content.scrollTop : 0;
@@ -401,6 +409,8 @@ function render() {
   else if (page === "apps") renderApps();
   else if (selected) renderDetail(selected);
   else renderOverview();
+  viewTitle = !page && selected ? `${selected.name} · ${appTitle}` : appTitle;
+  syncDocumentTitle();
   syncNav();
   applyCliCapability();
   decorateButtons();
@@ -1084,7 +1094,7 @@ async function loadMeta() {
   return meta;
 }
 
-const formDialog = document.querySelector("#form-dialog");
+formDialog.addEventListener("close", syncDocumentTitle);
 
 function fieldMarkup(field) {
   const id = `f-${field.name}`;
@@ -1095,12 +1105,13 @@ function fieldMarkup(field) {
   return `<label class="field" for="${id}">${esc(field.label)}<input id="${id}" name="${esc(field.name)}" type="${field.type === "number" ? "number" : "text"}" value="${esc(field.value ?? "")}" placeholder="${esc(field.placeholder ?? "")}" autocomplete="off" spellcheck="false" ${field.list ? `list="${id}-list"` : ""}>${field.list ? `<datalist id="${id}-list">${field.list.map((item) => `<option value="${esc(item)}"></option>`).join("")}</datalist>` : ""}${hint}</label>`;
 }
 
-function openForm({ title, intro = "", fields, submit, validate, run }) {
+function openForm({ title, intro = "", fields, submit, validate, run, useTabTitle = false }) {
   formDialog.innerHTML = `<form class="form" novalidate>
     <div class="modal-head"><h2 id="form-title">${esc(title)}</h2><button class="button quiet" type="button" data-close>${btnIcon("close")}Close</button></div>
     <div class="form-body">${intro ? `<p class="form-intro">${esc(intro)}</p>` : ""}<div id="form-error" class="form-error" role="alert" tabindex="-1" hidden></div>${fields.map(fieldMarkup).join("")}<pre class="form-output" hidden></pre></div>
     <div class="form-foot"><button class="button" type="button" data-close>${btnIcon("close")}Cancel</button><button class="button primary" type="submit">${esc(submit)}</button></div></form>`;
   const form = formDialog.querySelector("form");
+  if (useTabTitle) form.dataset.tabTitle = title;
   const errorBox = form.querySelector(".form-error");
   const output = form.querySelector(".form-output");
   const submitButton = form.querySelector('[type="submit"]');
@@ -1162,6 +1173,7 @@ function openForm({ title, intro = "", fields, submit, validate, run }) {
     }
   });
   formDialog.showModal();
+  syncDocumentTitle();
   form.querySelector("input, select")?.focus();
 }
 
@@ -1263,6 +1275,7 @@ async function openNewProject() {
   const info = await loadMeta();
   openForm({
     title: "New project",
+    useTabTitle: true,
     intro: `Runs ${cliProgram()} project to create a blank project or clone a starter template.`,
     fields: [
       { name: "name", label: "Folder name", placeholder: "my-shop" },
@@ -1323,6 +1336,7 @@ async function openBuildWithAi() {
   for (const close of formDialog.querySelectorAll("[data-close]")) close.addEventListener("click", () => formDialog.close());
   for (const link of formDialog.querySelectorAll(".ai-btn")) link.addEventListener("click", () => formDialog.close());
   formDialog.showModal();
+  syncDocumentTitle();
 }
 
 async function openDiskCleanup() {
