@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-import { TOOL_COMMANDS, cliBinaryCandidates, commonProjectScanRoots, discoverProjectRoot, discoverProjects, findClaudeDesktopApp, normalizeState, probeCli, projectFile, resolveProjects, resolveTdkBinary, startAppServer, startupScanRoots } from "../src/app.js";
+import { TOOL_COMMANDS, cleanupCandidates, cliBinaryCandidates, commonProjectScanRoots, discoverProjectRoot, discoverProjects, findClaudeDesktopApp, normalizeState, probeCli, projectFile, resolveProjects, resolveTdkBinary, startAppServer, startupScanRoots } from "../src/app.js";
 
 const servers = [];
 const tempDirs = [];
@@ -11,6 +11,43 @@ const tempDirs = [];
 afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => new Promise((resolve) => server.close(resolve))));
   for (const directory of tempDirs.splice(0)) rmSync(directory, { recursive: true, force: true });
+});
+
+describe("cleanupCandidates", () => {
+  it("plans only supported cleanup locations for an empty home", () => {
+    const home = mkdtempSync(join(tmpdir(), "flisk-cleanup-test-"));
+    tempDirs.push(home);
+
+    const candidates = cleanupCandidates(home);
+    assert.deepEqual(candidates.map(({ id, path }) => [id, path]), [
+      ["app-caches", join(home, "Library", "Caches")],
+      ["logs", join(home, "Library", "Logs")],
+      ["npm", join(home, ".npm")],
+      ["bun", join(home, ".bun", "install", "cache")],
+      ["pnpm", join(home, "Library", "pnpm")],
+      ["dot-cache", join(home, ".cache")],
+      ["brew", join(home, "Library", "Caches", "Homebrew")],
+      ["docker", null],
+    ]);
+    assert.equal(candidates.find(({ id }) => id === "docker").requiresDocker, true);
+  });
+
+  it("plans cleanup for an existing cache without changing its contents", () => {
+    const home = mkdtempSync(join(tmpdir(), "flisk-cleanup-test-"));
+    tempDirs.push(home);
+    const path = join(home, "Library", "Caches");
+    const fixture = join(path, "fixture.txt");
+    mkdirSync(path, { recursive: true });
+    writeFileSync(fixture, "cache data");
+
+    const candidate = cleanupCandidates(home).find(({ id }) => id === "app-caches");
+    assert.equal(candidate.path, path);
+    assert.deepEqual(candidate.run, {
+      binary: "find",
+      args: [path, "-mindepth", "1", "-maxdepth", "1", "-exec", "rm", "-rf", "{}", "+"],
+    });
+    assert.equal(readFileSync(fixture, "utf8"), "cache data");
+  });
 });
 
 function projectFixture(name) {
