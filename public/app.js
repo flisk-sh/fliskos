@@ -354,7 +354,8 @@ function saveCollapsed() { saveState(); }
 
 function collapsible(id, title, body, right = "") {
   const shut = collapsed.has(id);
-  return `<section class="panel ${shut ? "collapsed" : ""}" data-panel="${esc(id)}"><div class="panel-head"><button class="panel-toggle" type="button" aria-expanded="${!shut}">${chevronMarkup()}<span>${esc(title)}</span></button><span class="panel-right">${right}</span></div><div class="panel-body">${body}</div></section>`;
+  const headingId = `panel-title-${esc(id)}`;
+  return `<section class="panel ${shut ? "collapsed" : ""}" data-panel="${esc(id)}" aria-labelledby="${headingId}"><div class="panel-head"><h2 class="panel-head-title" id="${headingId}"><button class="panel-toggle" type="button" aria-expanded="${!shut}">${chevronMarkup()}<span>${esc(title)}</span></button></h2><span class="panel-right">${right}</span></div><div class="panel-body">${body}</div></section>`;
 }
 
 function chevronMarkup() {
