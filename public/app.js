@@ -630,19 +630,27 @@ function applyCliCapability() {
 
 let pendingTimer = null;
 
-async function refreshData() {
+function pollProjects() {
+  if (!document.hidden) void refreshData();
+}
+
+async function refreshData({ force = false } = {}) {
   try {
     if (!stateLoaded) await loadState();
     const cliRequest = api("/api/cli").catch(() => null).then((value) => { cli = value; cliChecked = true; if (projects.length) render(); });
-    const response = await api("/api/projects?fast=1");
+    const params = new URLSearchParams({ fast: "1", selected: selectedProjectId ?? "" });
+    if (force) params.set("refresh", "1");
+    const response = await api(`/api/projects?${params}`);
     void cliRequest;
     projects = response.projects || [];
     if (selectedProjectId && !projects.some((project) => project.id === selectedProjectId)) selectedProjectId = null;
     render();
     // Poll quickly until every status is in, and only then start doctor runs so they don't compete for CPU.
     clearTimeout(pendingTimer);
-    if (projects.some((project) => project.pending)) pendingTimer = setTimeout(refreshData, 900);
-    else {
+    if (document.hidden) return;
+    if (response.refreshingSelected || projects.some((project) => project.pending)) {
+      pendingTimer = setTimeout(pollProjects, 900);
+    } else {
       void loadDoctors();
       void loadAgentBoards();
     }
@@ -878,7 +886,7 @@ async function pollJobs() {
         doctors.delete(job.project);
         if (job.state === "failed") showNotice(`${name}: ${job.message || "the action failed."}`, true, false, null, job.project);
         else showNotice(`${name}: ${job.progress?.percent === 100 ? "all resources are ready." : job.message || "done."}`, false, false, null, job.project);
-        void refreshData();
+        pollProjects();
       }
     }
     for (const projectId of [...jobsByProject.keys()]) if (!seen.has(projectId)) jobsByProject.delete(projectId);
@@ -900,6 +908,7 @@ projectList.addEventListener("click", (event) => {
   selectedProjectId = button.dataset.selectProject;
   page = null;
   render();
+  pollProjects();
 });
 
 content.addEventListener("click", (event) => {
@@ -915,6 +924,7 @@ content.addEventListener("click", (event) => {
     selectedProjectId = button.dataset.selectProject;
     page = null;
     render();
+    pollProjects();
     return;
   }
   if (button.dataset.action) void handleAction(button);
@@ -985,7 +995,7 @@ document.querySelector("#refresh").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
-  try { await refreshData(); } finally {
+  try { await refreshData({ force: true }); } finally {
     button.disabled = false;
     button.removeAttribute("aria-busy");
   }
@@ -1022,8 +1032,12 @@ function setAiInspect(on) {
 document.querySelector("#log-ai").addEventListener("change", (event) => {
   if (event.target.id === "ai-inspect-toggle") setAiInspect(event.target.checked);
 });
-refreshData();
-setInterval(refreshData, 7000);
+pollProjects();
+setInterval(pollProjects, 7000);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) clearTimeout(pendingTimer);
+  else pollProjects();
+});
 setTimeout(pollJobs, 1200);
 setInterval(() => { if (!jobTimer) void pollJobs(); }, 15000);
 

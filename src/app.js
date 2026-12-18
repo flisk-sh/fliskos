@@ -931,28 +931,41 @@ export function startAppServer({ projects, projectsReady = Promise.resolve(), pr
   // Stale-while-revalidate status cache: answers instantly after the first load, refreshes in the background.
   const statusCache = new Map();
   const STATUS_FRESH_MS = 4000;
+  const BACKGROUND_STATUS_FRESH_MS = 25_000;
+  const STOPPED_STATUS_FRESH_MS = 60_000;
+  const activeResourceStatuses = new Set(["ready", "running", "starting", "unhealthy"]);
   const STATUS_CONCURRENCY = 4;
   const waitingForStatus = [];
   let activeStatus = 0;
-  const readProjectStatus = async (project) => {
+  const readProjectStatus = async (project, priority) => {
     if (activeStatus < STATUS_CONCURRENCY) {
       activeStatus++;
     } else {
-      await new Promise((resolve) => waitingForStatus.push(resolve));
+      await new Promise((resolve) => {
+        const waiting = { id: project.id, resolve };
+        if (priority) waitingForStatus.unshift(waiting);
+        else waitingForStatus.push(waiting);
+      });
     }
     try {
       return await projectStatus(project, runCommand);
     } finally {
       // Hand the slot directly to the next queued refresh.
       const next = waitingForStatus.shift();
-      if (next) next();
+      if (next) next.resolve();
       else activeStatus--;
     }
   };
-  const refreshStatus = (project) => {
+  const refreshStatus = (project, priority = false) => {
     const entry = statusCache.get(project.id) ?? {};
-    if (entry.pending) return entry.pending;
-    entry.pending = readProjectStatus(project).catch((error) => ({
+    if (entry.pending) {
+      if (priority) {
+        const position = waitingForStatus.findIndex((waiting) => waiting.id === project.id);
+        if (position > 0) waitingForStatus.unshift(...waitingForStatus.splice(position, 1));
+      }
+      return entry.pending;
+    }
+    entry.pending = readProjectStatus(project, priority).catch((error) => ({
       project, resources: [], stacks: [], ports: [], tiltRunning: false,
       error: error instanceof Error ? error.message : String(error),
     })).then((snapshot) => {
@@ -964,11 +977,21 @@ export function startAppServer({ projects, projectsReady = Promise.resolve(), pr
     statusCache.set(project.id, entry);
     return entry.pending;
   };
-  const getStatus = (project) => {
+  const getStatus = (project, selected, force) => {
     const entry = statusCache.get(project.id);
-    if (!entry?.snapshot) return refreshStatus(project);
-    if (Date.now() - entry.at > STATUS_FRESH_MS) void refreshStatus(project);
-    return entry.snapshot;
+    const priority = selected === project.id;
+    const snapshot = entry?.snapshot;
+    if (!snapshot) return refreshStatus(project, priority);
+    let freshMs = STATUS_FRESH_MS;
+    if (selected !== null && !priority) {
+      const active = snapshot.tiltRunning || snapshot.resources.some((resource) =>
+        activeResourceStatuses.has(resource.status) && resource.statusReason !== "finished");
+      freshMs = active || snapshot.error ? BACKGROUND_STATUS_FRESH_MS : STOPPED_STATUS_FRESH_MS;
+    }
+    if (force || Date.now() - entry.at > freshMs || (priority && entry.pending)) {
+      void refreshStatus(project, priority);
+    }
+    return snapshot;
   };
   const invalidateStatus = (project) => {
     const entry = statusCache.get(project.id);
@@ -1102,16 +1125,19 @@ export function startAppServer({ projects, projectsReady = Promise.resolve(), pr
         // One broken project must not take the whole dashboard down.
         // ?fast=1 answers at once: projects without a status yet come back as pending and fill in on the next poll.
         const fast = url.searchParams.get("fast") === "1";
+        const selected = fast ? url.searchParams.get("selected") : null;
+        const force = fast && url.searchParams.get("refresh") === "1";
         const snapshots = await Promise.all(projects.map((project) => {
           const cached = statusCache.get(project.id)?.snapshot;
           if (fast && !cached) {
-            void refreshStatus(project);
+            void refreshStatus(project, selected === project.id);
             return { project, resources: [], stacks: [], ports: [], tiltRunning: false, pending: true };
           }
-          return getStatus(project);
+          return getStatus(project, selected, force);
         }));
         const conflicts = findConflicts(snapshots);
         return sendJson(response, 200, {
+          ...(selected && statusCache.get(selected)?.pending ? { refreshingSelected: true } : {}),
           projects: snapshots.map((snapshot) => ({
             id: snapshot.project.id,
             name: snapshot.project.name,
