@@ -470,11 +470,14 @@ function acpTurn({ child, provider, cwd, prompt, mode, resume, rec, version, gat
 }
 
 // ---------- Stopping an agent and what it started ----------
+// Fixed locations, so a writable directory earlier on PATH cannot stand in for the system tools.
+const PS_BINARY = existsSync("/bin/ps") ? "/bin/ps" : "/usr/bin/ps";
+const TASKKILL_BINARY = join(process.env.SystemRoot || "C:\\Windows", "System32", "taskkill.exe");
 // Background commands often get a process group of their own, so the tree is found by parent id, while the agent is
 // still alive. A process whose parent already exited belongs to the system and cannot be traced back.
 export function descendants(pid) {
   if (!pid || process.platform === "win32") return [];
-  const listed = spawnSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8", timeout: 5000 });
+  const listed = spawnSync(PS_BINARY, ["-A", "-o", "pid=,ppid="], { encoding: "utf8", timeout: 5000 });
   const children = new Map();
   for (const line of String(listed.stdout ?? "").split("\n")) {
     const [id, parent] = line.trim().split(/\s+/).map(Number);
@@ -492,7 +495,7 @@ function signalAll(pids, signal) {
 function killTree(child, signal, known = []) {
   if (child.exitCode != null || child.signalCode != null) return signalAll(known, signal);
   // Windows has no signals; taskkill ends the whole tree.
-  if (process.platform === "win32" && child.pid) spawnSync("taskkill", ["/T", "/F", "/PID", String(child.pid)], { windowsHide: true, timeout: 5000 });
+  if (process.platform === "win32" && child.pid) spawnSync(TASKKILL_BINARY, ["/T", "/F", "/PID", String(child.pid)], { windowsHide: true, timeout: 5000 });
   signalAll(new Set([...known, ...descendants(child.pid)]), signal);
   child.kill(signal);
 }
