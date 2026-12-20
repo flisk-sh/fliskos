@@ -60,7 +60,15 @@
     "agent-surface": "report",
     "mcp-server": "report",
     "os-command-path": "report",
-    "js-regex-backtracking": "report"
+    "js-regex-backtracking": "report",
+    "conflict-markers": "report",
+    "docker-hardening": "report",
+    "workflow-global-install": "report",
+    "workflow-job-permissions": "report",
+    "bidi-chars": "report",
+    "html-sanitization": "report",
+    "directory-policy": "report",
+    "privacy-page": "report"
   },
   "status": "experimental",
   "owner": "@odykyi"
