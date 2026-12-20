@@ -14,8 +14,7 @@ on:
         description: "Existing tag to build, like v0.2.1"
         required: true
 
-permissions:
-  contents: write
+permissions: {}
 
 # One release at a time, so two quick merges do not both pick the same next version.
 concurrency:
@@ -31,6 +30,8 @@ jobs:
       checks: read
 
   mac:
+    permissions:
+      contents: write
     needs: release-gate
     name: Mac app
     runs-on: macos-latest
@@ -79,6 +80,8 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   windows:
+    permissions:
+      contents: write
     name: Windows app
     needs: mac
     runs-on: windows-latest
