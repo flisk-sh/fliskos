@@ -23,7 +23,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  release-gate:
+    name: release-gate
+    uses: flisk-sh/.github/.github/workflows/release-gate.yml@main
+    permissions:
+      contents: read
+      checks: read
+
   mac:
+    needs: release-gate
     name: Mac app
     runs-on: macos-latest
     timeout-minutes: 20
