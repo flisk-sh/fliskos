@@ -77,7 +77,8 @@
     "public-tmp-dir": "report",
     "sri-integrity": "report",
     "docker-pip-binary": "report",
-    "vite-client-types": "report"
+    "vite-client-types": "report",
+    "endowment": "report"
   },
   "status": "experimental",
   "owner": "@odykyi"
