@@ -10,7 +10,12 @@ const DOWNLOADS = {
 
 export default {
 	async fetch(request, env) {
-		const { pathname } = new URL(request.url);
+		const url = new URL(request.url);
+		const { pathname } = url;
+		if (url.protocol === "http:") {
+			url.protocol = "https:";
+			return withSecurityHeaders(Response.redirect(url.href, 301));
+		}
 		if (DOWNLOADS[pathname]) return withSecurityHeaders(Response.redirect(DOWNLOADS[pathname], 302));
 		return withSecurityHeaders(await env.ASSETS.fetch(request));
 	},

@@ -18,6 +18,12 @@ describe("website worker", () => {
 		assert.deepEqual(Object.keys(workerModule), ["default"]);
 	});
 
+	it("redirects plain http to https and keeps the path and query", async () => {
+		const response = await worker.fetch(new Request("http://os.flisk.si/download/mac?x=1"), {});
+		assert.equal(response.status, 301);
+		assert.equal(response.headers.get("location"), "https://os.flisk.si/download/mac?x=1");
+	});
+
 	it("sends /download/mac to the latest release zip", async () => {
 		const response = await worker.fetch(new Request("https://os.flisk.si/download/mac"), {});
 		assert.equal(response.status, 302);
