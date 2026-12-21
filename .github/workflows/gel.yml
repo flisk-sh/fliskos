@@ -14,5 +14,5 @@ concurrency:
 jobs:
   gel:
     permissions: { contents: read, checks: read, pull-requests: read }
-    uses: flisk-sh/gel/.github/workflows/gel.yml@717de8bce01451e0c6deaa89d0ac9d6b30706e50 # v1.18.0 (+717de8b)
-    with: { gel_ref: 717de8bce01451e0c6deaa89d0ac9d6b30706e50 }
+    uses: flisk-sh/gel/.github/workflows/gel.yml@f0142b4358b2bbae90a17c0d94625642369bd2fb # v1.19.0 (+f0142b4)
+    with: { gel_ref: f0142b4358b2bbae90a17c0d94625642369bd2fb }
