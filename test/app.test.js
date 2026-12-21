@@ -1,9 +1,23 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-import { TOOL_COMMANDS, cliBinaryCandidates, commonProjectScanRoots, discoverProjectRoot, discoverProjects, findClaudeDesktopApp, normalizeState, probeCli, projectFile, resolveProjects, resolveTdkBinary, startAppServer, startupScanRoots } from "../src/app.js";
+import { TOOL_COMMANDS, cliBinaryCandidates, commonProjectScanRoots, discoverProjectRoot, discoverProjects, findClaudeDesktopApp, maskPaths, normalizeState, probeCli, projectFile, resolveProjects, resolveTdkBinary, startAppServer, startupScanRoots } from "../src/app.js";
+
+describe("maskPaths", () => {
+  it("replaces the home directory while keeping the message and file name readable", () => {
+    const message = `Could not open ${join(homedir(), "projects", "settings.json")}`;
+    const expected = "Could not open ~" + join("/", "projects", "settings.json");
+    assert.equal(maskPaths(message), expected);
+    assert.equal(JSON.parse(maskPaths(JSON.stringify(message))), expected);
+  });
+
+  it("leaves text without paths unchanged", () => {
+    const message = "Could not open project. Try again later.";
+    assert.equal(maskPaths(message), message);
+  });
+});
 
 const servers = [];
 const tempDirs = [];
