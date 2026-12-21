@@ -68,7 +68,16 @@
     "bidi-chars": "report",
     "html-sanitization": "report",
     "directory-policy": "report",
-    "privacy-page": "report"
+    "privacy-page": "report",
+    "hardcoded-ip": "report",
+    "shell-install-scripts": "report",
+    "cleartext-url": "report",
+    "insecure-random": "report",
+    "docker-env-secret": "report",
+    "public-tmp-dir": "report",
+    "sri-integrity": "report",
+    "docker-pip-binary": "report",
+    "vite-client-types": "report"
   },
   "status": "experimental",
   "owner": "@odykyi"
