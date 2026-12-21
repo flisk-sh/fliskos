@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { buildDemo } from "../website/demo/build.mjs";
 import * as workerModule from "../website/worker.js";
 
@@ -133,7 +134,7 @@ describe("website files", () => {
 	});
 
 	it("has an install script sh can parse", () => {
-		execFileSync("sh", ["-n", new URL("install.sh", site).pathname]);
+		execFileSync("sh", ["-n", fileURLToPath(new URL("install.sh", site))]);
 	});
 
 	it("links only to files that exist", () => {
