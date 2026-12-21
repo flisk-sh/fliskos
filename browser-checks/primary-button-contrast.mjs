@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
-import { join } from "node:path";
 import { test } from "node:test";
 import { chromium } from "playwright";
 import { startAppServer } from "../src/app.js";
@@ -89,11 +87,6 @@ test("enabled primary button labels reach 4.5:1 in light and dark mode", { timeo
       await page.goto(app.url);
       await page.locator(".project-row .status-label").first().waitFor();
       await page.getByText("Checking…", { exact: true }).first().waitFor({ state: "hidden" });
-      if (process.env.FLISKOS_CONTRAST_CAPTURE_DIR) {
-        const dir = process.env.FLISKOS_CONTRAST_CAPTURE_DIR;
-        await mkdir(dir, { recursive: true });
-        await page.screenshot({ path: join(dir, colorScheme + ".png"), animations: "disabled" });
-      }
       await page.addStyleTag({ content: ".button { transition: none !important; }" });
       for (const [label, button] of [
         ["New project", page.locator('.head-actions [data-action="new-project"]')],
