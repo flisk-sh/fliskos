@@ -78,7 +78,9 @@
     "sri-integrity": "report",
     "docker-pip-binary": "report",
     "vite-client-types": "report",
-    "endowment": "report"
+    "endowment": "report",
+    "workflow-pipe-to-shell": "report",
+    "shared-files": "report"
   },
   "status": "experimental",
   "owner": "@odykyi"
