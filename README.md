@@ -127,7 +127,7 @@ npm run install:mac     # builds, then installs FliskOS into /Applications (or ~
 open -a FliskOS
 ```
 
-The installer needs no sudo. It copies the app, registers it with Launch Services so it appears in Launchpad and Spotlight, and replaces any previous copy. To build without installing, run `npm run build:mac` and open `dist/FliskOS.app`. The icon is generated from `website/public/logo.svg` by `macos/make-icon.sh`; the result is committed as `macos/AppIcon.icns`.
+The installer needs no sudo. It copies the app, registers it with Launch Services so it appears in Launchpad and Spotlight, and replaces any previous copy. To build without installing, run `npm run build:mac` and open `dist/FliskOS.app`. The icon files come from [flisk-emoji](https://github.com/flisk-sh/flisk-emoji) by pull request; do not edit them here.
 
 Requires Xcode Command Line Tools to build, and Node.js 22.12+ or Bun on your login-shell `PATH` to run (Node is used when both are installed). The app starts the server with `--no-open` and stops it when you quit.
 

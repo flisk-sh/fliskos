@@ -2,34 +2,28 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-// The canonical FliskOS mark is flisk-sh/flisk-emoji apps/fliskos.svg; website/public/logo.svg is the same file.
-const logo = readFileSync(new URL("../website/public/logo.svg", import.meta.url), "utf8").trim();
+// Every FliskOS icon is a file delivered from flisk-sh/flisk-emoji (its docs/adr/0003); nothing here draws the logo again.
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-const shapes = (svg) => svg.match(/<(rect|path)\b[^>]*>/g).map((tag) => tag.replace(/\s*fill="url\(#[^)]+\)"/, ""));
+const icon = readFileSync(new URL("../public/logo.svg", import.meta.url), "utf8");
 
 describe("brand mark", () => {
-	it("draws the FliskOS logo in the sidebar, not a letter tile", () => {
-		const mark = html.match(/<span class="brand-mark">([\s\S]*?)<\/span>/)[1];
-		assert.match(mark, /^<svg /);
-		assert.deepEqual(shapes(mark), shapes(logo));
+	it("shows the delivered logo in the sidebar and as the favicon, and serves it", async () => {
+		assert.match(html.match(/<span class="brand-mark">([\s\S]*?)<\/span>/)[1], /^<img src="\/logo\.svg" alt=""/);
+		assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="\/logo\.svg"/);
+		assert.match(icon, /^<svg [^>]*aria-label="FliskOS"/);
+		const server = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+		assert.match(server, /url\.pathname === "\/logo\.svg"/);
 	});
 
-	it("gives the brand mark no accent tile of its own, because the logo has its tile", () => {
+	it("gives the brand mark no accent tile of its own", () => {
 		const rules = html.match(/[^{}]*\.brand-mark[^{}]*\{[^}]*\}/g).join("\n");
 		assert.doesNotMatch(rules, /background|box-shadow|border-radius|font/);
 	});
 
-	it("uses the logo as the favicon", () => {
-		const data = html.match(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml;base64,([^"]+)"/)[1];
-		assert.equal(Buffer.from(data, "base64").toString("utf8").trim(), logo);
-	});
-
-	it("shows the logo, not a letter tile, on the macOS splash while the server starts", () => {
+	it("shows the same file on the macOS splash while the server starts", () => {
 		const swift = readFileSync(new URL("../macos/main.swift", import.meta.url), "utf8");
-		const splash = swift.match(/static func splash[\s\S]*?"""([\s\S]*?)"""/)[1].replace(/\\"/g, '"');
-		const mark = splash.match(/<div class=m>([\s\S]*?)<\/div>/)[1];
-		assert.match(mark, /^<svg /);
-		assert.deepEqual(shapes(mark), shapes(logo));
+		assert.match(swift, /\/app\/public\/logo\.svg/);
+		assert.match(swift, /<div class=m>\\\(logo\)<\/div>/);
 	});
 
 	it("uses the logo, not a letter, for the FliskOS empty states", () => {
