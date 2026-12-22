@@ -445,6 +445,15 @@ export function cliCommandName(env = process.env) {
   return programName(resolveTdkBinary(env));
 }
 
+function sanitizeCliArgs(args) {
+  if (!Array.isArray(args)) return [];
+  return args.filter((arg) => (
+    typeof arg === "string" &&
+    !/[\u0000\r\n]/.test(arg) &&
+    !/[`$;&|<>]/.test(arg)
+  ));
+}
+
 export function runTdk(project, args, { binary = CLI_FALLBACK_NAME, timeoutMs = 30_000, detached = false } = {}) {
   return new Promise((resolvePromise) => {
     const savedPort = project.root ? savedTiltPort(project.root) : null;
@@ -458,7 +467,8 @@ export function runTdk(project, args, { binary = CLI_FALLBACK_NAME, timeoutMs = 
       ...(savedPort ? { TILT_PORT: String(savedPort) } : {}),
     };
     const command = CLI_BINARY_NAMES.includes(binary) ? resolveTdkBinary(env) : binary;
-    const launch = windowsLaunch(command, args, { env });
+    const safeArgs = sanitizeCliArgs(args);
+    const launch = windowsLaunch(command, safeArgs, { env });
     const child = spawn(launch.command, launch.args, {
       ...launch.options,
       cwd: project.root,
