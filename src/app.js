@@ -25,6 +25,8 @@ const SCAN_SKIP_NAMES = new Set([
   ".git", ".hg", ".svn", "node_modules", "vendor", "target", "dist", "build",
   ".cache", ".npm", ".bun", ".venv", "venv", ".tox", "Pods", "DerivedData",
 ]);
+// delivered from flisk-sh/flisk-emoji (its docs/adr/0003), never edited here
+const LOGO = readFileSync(new URL("../public/logo.svg", import.meta.url), "utf8");
 const HTML = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const CLIENT_SCRIPTS = new Map([
   ["/app.js", readFileSync(new URL("../public/app.js", import.meta.url), "utf8")],
@@ -1078,6 +1080,10 @@ export function startAppServer({ projects, projectsReady = Promise.resolve(), pr
           "x-content-type-options": "nosniff",
         });
         return response.end(CLIENT_SCRIPTS.get(url.pathname));
+      }
+      if (url.pathname === "/logo.svg" && request.method === "GET") {
+        response.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+        return response.end(LOGO);
       }
       if (!url.pathname.startsWith("/api/")) return sendJson(response, 404, { error: "Not found." });
       if (!sameSecret(request.headers["x-flisk-token"]?.toString() ?? "", token)) return sendJson(response, 403, { error: "Invalid session token." });
