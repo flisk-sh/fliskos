@@ -19,7 +19,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 echo "Downloading FliskOS..."
-curl -fsSL "https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.zip" -o "$tmp/app.zip"
+curl --proto =https -fsSL "https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.zip" -o "$tmp/app.zip"
 ditto -x -k "$tmp/app.zip" "$tmp"
 [ -x "$tmp/FliskOS.app/Contents/MacOS/FliskOS" ] || { echo "The download did not contain FliskOS.app." >&2; exit 1; }
 
