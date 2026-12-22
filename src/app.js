@@ -1516,8 +1516,12 @@ export function startAppServer({ projects, projectsReady = Promise.resolve(), pr
       }
       return sendJson(response, 404, { error: "Not found." });
     })().catch((error) => {
-      if (!response.headersSent) sendJson(response, error instanceof HttpError || error instanceof AgentError ? error.status : 500, { error: error instanceof Error ? error.message : String(error) });
-      else response.destroy(error instanceof Error ? error : undefined);
+      if (!response.headersSent) {
+        const isKnownError = error instanceof HttpError || error instanceof AgentError;
+        const status = isKnownError ? error.status : 500;
+        if (!isKnownError) console.error("Unhandled API error:", error);
+        sendJson(response, status, { error: isKnownError ? error.message : "Internal server error." });
+      } else response.destroy(error instanceof Error ? error : undefined);
     });
   });
   // Agents work in the user's projects, so none may outlive the server.
