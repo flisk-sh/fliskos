@@ -1069,7 +1069,7 @@ export function startAppServer({ projects, projectsReady = Promise.resolve(), pr
           "cache-control": "no-store",
           "referrer-policy": "no-referrer",
           "x-content-type-options": "nosniff",
-          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+          "content-security-policy": "default-src 'self'; script-src 'self' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si; connect-src 'self' https://analytics.flisk.si; img-src 'self' data: https://flisk.si; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; font-src 'self' https://raw.githubusercontent.com",
         });
         return response.end(HTML.replace("__FLISK_CENTER_TOKEN__", token));
       }
