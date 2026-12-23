@@ -1,0 +1,24 @@
+name: Deploy
+
+# os.flisk.si deploys itself on every push to main. The steps are shared: flisk-sh/.github deploy-worker.yml.
+# flisk-sh/secrets makes and replaces CLOUDFLARE_API_TOKEN, and starts this after it stores a new one.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [deploy-token-rotated]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    uses: flisk-sh/.github/.github/workflows/deploy-worker.yml@main
+    with:
+      url: https://os.flisk.si
+      directory: website
+      test: node --test test/website.test.js
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

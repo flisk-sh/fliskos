@@ -7,7 +7,7 @@
     <meta name="flisk-token" content="__FLISK_CENTER_TOKEN__" />
     <meta name="description" content="FliskOS: your Flisk projects, your coding agents and the Flisk apps in one local window" />
     <title>FliskOS</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJGbGlza09TIj48dGl0bGU+Rmxpc2tPUzwvdGl0bGU+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMjAlIiB5MT0iMCUiIHgyPSI4MCUiIHkyPSIxMDAlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM2ZmYwYWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxZmFlNzQiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0iIzBmMTQyNiIvPjxwYXRoIGQ9Ik00NS4yIDIxLjZBMTkuNSAxOS41IDAgMSAxIDE4LjggMjEuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmJmYWY3IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMyIDI5LjUpIHNjYWxlKC4zNSkgdHJhbnNsYXRlKC02NCAtNjQpIiBkPSJNNzYgOCAzMCA3MGgyOGwtOCA1MCA0OC02Nkg3MHoiIGZpbGw9InVybCgjZykiIHN0cm9rZT0iIzBmMTQyNiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBwYWludC1vcmRlcj0ic3Ryb2tlIi8+PC9zdmc+" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <style>
       :root {
         color-scheme: light dark;
@@ -476,7 +476,7 @@
       .bar { display: flex; gap: 3px; height: 8px; border-radius: 99px; overflow: hidden; background: var(--track); max-width: 420px; }
       .bar i { display: block; min-width: 6px; border-radius: 99px; }
       .bar .pass { background: var(--g-ring); } .bar .warning { background: var(--a-ring); } .bar .fail { background: var(--r-ring); }
-      .project-row { grid-template-columns: minmax(200px, 1.5fr) 110px 56px minmax(110px, .7fr) auto; }
+      .project-row { grid-template-columns: minmax(200px, 1.5fr) 110px 56px minmax(max-content, .7fr) auto; }
       .project-row > .ring { justify-self: center; }
       @media (max-width: 840px) { .gauges { grid-template-columns: 1fr; } }
       .token-bar { display: flex; align-items: center; gap: 14px; margin: -12px 0 28px; padding: 14px 18px; border: 1px solid var(--line-soft); border-radius: 16px; background: var(--surface); }
@@ -492,6 +492,7 @@
       /* Collapsible panels, one consistent header everywhere */
       .panel { margin: 0 0 24px; }
       .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin: 0 0 10px; }
+      .panel-head-title { margin: 0; font-size: inherit; font-weight: inherit; line-height: inherit; }
       .panel-toggle { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 0; border: 0; background: none; color: var(--label); font: 600 15px var(--sans); text-align: left; }
       .panel-toggle:hover { color: var(--accent); }
       .panel-right { color: var(--secondary); font-size: 13px; }
@@ -909,19 +910,26 @@
       .button:hover:not(:disabled), .native .button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--lg-shadow), 0 12px 30px rgba(0, 0, 0, .12), var(--lg-inner); }
       .button:active:not(:disabled), .native .button:active:not(:disabled) { transform: scale(.93) translateY(1px); transition-duration: .06s; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .28), 0 1px 1px rgba(0, 0, 0, .1); }
 
-      /* Main action: cool teal-to-indigo glass */
+      /* Opaque fills keep white primary labels readable over either theme. */
+      :root {
+        --primary-fill: linear-gradient(135deg, #0a5c6d, #403eab);
+        --primary-fill-hover: linear-gradient(135deg, #116777, #4946b9);
+        --primary-fill-press: linear-gradient(135deg, #084c5a, #343292);
+        --primary-sheen: linear-gradient(180deg, rgba(255, 255, 255, .12), transparent 53%);
+      }
       .button.primary, .native .button.primary {
-        background: var(--lg-sheen) padding-box, linear-gradient(135deg, color-mix(in srgb, var(--cool-a) 74%, transparent), color-mix(in srgb, var(--cool-b) 78%, transparent)) padding-box, var(--lg-rim) border-box;
+        background: var(--primary-sheen) padding-box, var(--primary-fill) padding-box, var(--lg-rim) border-box;
         box-shadow: 0 6px 20px color-mix(in srgb, var(--cool-b) 34%, transparent), 0 2px 6px color-mix(in srgb, var(--cool-a) 25%, transparent), var(--lg-inner);
         text-shadow: 0 1px 1px rgba(10, 20, 80, .3); }
       .button.primary:hover:not(:disabled), .native .button.primary:hover:not(:disabled) {
-        background: var(--lg-sheen) padding-box, linear-gradient(135deg, color-mix(in srgb, var(--cool-a) 88%, transparent), color-mix(in srgb, var(--cool-b) 90%, transparent)) padding-box, var(--lg-rim) border-box;
+        background: var(--primary-sheen) padding-box, var(--primary-fill-hover) padding-box, var(--lg-rim) border-box;
         box-shadow: 0 10px 28px color-mix(in srgb, var(--cool-b) 42%, transparent), 0 2px 8px color-mix(in srgb, var(--cool-a) 30%, transparent), var(--lg-inner); }
       .button.primary:active:not(:disabled), .native .button.primary:active:not(:disabled) {
-        background: linear-gradient(135deg, color-mix(in srgb, var(--cool-a) 70%, transparent), color-mix(in srgb, var(--cool-b) 74%, transparent)) padding-box, var(--lg-rim) border-box;
+        background: var(--primary-fill-press) padding-box, var(--lg-rim) border-box;
         box-shadow: inset 0 2px 6px rgba(10, 20, 80, .4); }
-      .row-actions .button.primary { background: linear-gradient(135deg, color-mix(in srgb, var(--cool-a) 80%, transparent), color-mix(in srgb, var(--cool-b) 82%, transparent)); color: #fff; }
-      .row-actions .button.primary:hover:not(:disabled) { background: linear-gradient(135deg, var(--cool-a), var(--cool-b)); }
+      .row-actions .button.primary { background: var(--primary-fill); color: #fff; }
+      .row-actions .button.primary:hover:not(:disabled) { background: var(--primary-fill-hover); }
+      .row-actions .button.primary:active:not(:disabled) { background: var(--primary-fill-press); }
       .row-actions .button:active:not(:disabled) { transform: scale(.92); transition-duration: .06s; }
       .icon-btn[data-action="start"] { color: var(--cool-b); }
       .icon-btn:active { transform: scale(.86); transition: transform .06s ease; }
@@ -1037,7 +1045,7 @@
       .apps-project { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; }
       .apps-project .field { grid-auto-flow: column; align-items: center; }
       /* The brand mark is the FliskOS logo SVG (flisk-sh/flisk-emoji apps/fliskos.svg), which draws its own rounded tile. */
-      .brand-mark svg { display: block; width: 100%; height: 100%; }
+      .brand-mark img { display: block; width: 100%; height: 100%; }
 
       /* Long text stays inside its own cell, wraps where it can be read, and never runs under the buttons. */
       .project-row > * { min-width: 0; }
@@ -1059,7 +1067,7 @@
     <div class="app">
       <button id="side-toggle" class="side-toggle" type="button" aria-label="Toggle sidebar (Cmd+B)" aria-expanded="true" aria-controls="sidebar" title="Toggle sidebar (⌘B)"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 3.5v13" stroke="currentColor" stroke-width="1.5"/></svg></button>
       <aside id="sidebar" class="sidebar" aria-label="Project navigation">
-        <div class="brand"><span class="brand-mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="brand-g" x1="20%" y1="0%" x2="80%" y2="100%"><stop offset="0" stop-color="#6ff0ae"/><stop offset="1" stop-color="#1fae74"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="#0f1426"/><path d="M45.2 21.6A19.5 19.5 0 1 1 18.8 21.6" fill="none" stroke="#fbfaf7" stroke-width="6" stroke-linecap="round"/><path transform="translate(32 29.5) scale(.35) translate(-64 -64)" d="M76 8 30 70h28l-8 50 48-66H70z" fill="url(#brand-g)" stroke="#0f1426" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/></svg></span><span class="brand-name">FliskOS</span><span class="local-mark" role="img" aria-label="Local session" title="Local session"></span></div>
+        <div class="brand"><span class="brand-mark"><img src="/logo.svg" alt="" width="28" height="28"></span><span class="brand-name">FliskOS</span><span class="local-mark" role="img" aria-label="Local session" title="Local session"></span></div>
         <div class="sidebar-tools">
           <label class="search"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.8" stroke="currentColor" stroke-width="1.5"/><path d="m13.2 13.2 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="search" type="search" title="Filter projects (/ or Ctrl/Cmd+F)" placeholder="Filter projects" aria-label="Filter projects" autocomplete="off" /></label>
         </div>

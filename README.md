@@ -91,6 +91,8 @@ flisk upgrade --yes
 
 Requires Node.js 22.12 or newer, or Bun, and the Flisk CLI on `PATH`.
 
+If you use nvm, run `nvm install` once and `nvm use` from the checkout to select Node.js 22.12.0 from `.nvmrc`.
+
 ```sh
 npm start
 npm start -- --project ~/src/storefront --project ~/src/billing
@@ -125,7 +127,7 @@ npm run install:mac     # builds, then installs FliskOS into /Applications (or ~
 open -a FliskOS
 ```
 
-The installer needs no sudo. It copies the app, registers it with Launch Services so it appears in Launchpad and Spotlight, and replaces any previous copy. To build without installing, run `npm run build:mac` and open `dist/FliskOS.app`. The icon is generated from `website/public/logo.svg` by `macos/make-icon.sh`; the result is committed as `macos/AppIcon.icns`.
+The installer needs no sudo. It copies the app, registers it with Launch Services so it appears in Launchpad and Spotlight, and replaces any previous copy. To build without installing, run `npm run build:mac` and open `dist/FliskOS.app`. The icon files come from [flisk-emoji](https://github.com/flisk-sh/flisk-emoji) by pull request; do not edit them here.
 
 Requires Xcode Command Line Tools to build, and Node.js 22.12+ or Bun on your login-shell `PATH` to run (Node is used when both are installed). The app starts the server with `--no-open` and stops it when you quit.
 
@@ -158,7 +160,7 @@ The source lives at [flisk-sh/fliskos](https://github.com/flisk-sh/fliskos) (it 
 npm test            # or: bun test test/
 ```
 
-The agent tests run the real Claude Code, Codex and ACP adapters against two fake agents in `test/fixtures/` (a stream-json agent and an ACP agent) and a recorded Claude Code turn, so they need no agent installed and no login.
+The agent tests run the real Claude Code, Codex and ACP adapters against two fake agents in `test-support/` (a stream-json agent and an ACP agent) and a recorded Claude Code turn, so they need no agent installed and no login.
 
 The accessibility checks run separately in Chromium:
 
