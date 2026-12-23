@@ -371,7 +371,20 @@ describe("website typeface", () => {
 	});
 
 	it("says on both pages where the font loads from", () => {
-		for (const page of ["index.html", "zh/index.html"]) assert.ok(read(page).includes("raw.githubusercontent.com"), page);
+		for (const page of ["index.html", "zh/index.html"]) {
+			const html = read(page);
+			const urls = [...html.matchAll(/https:\/\/[^\s"'<>]+/g)].map((m) => m[0]);
+			assert.ok(
+				urls.some((u) => {
+					try {
+						return new URL(u).hostname === "raw.githubusercontent.com";
+					} catch {
+						return false;
+					}
+				}),
+				page,
+			);
+		}
 	});
 
 	it("gives the built demo Flisk Sans too, while the app itself keeps the system font", async () => {
