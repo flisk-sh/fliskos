@@ -27,4 +27,4 @@ jobs:
       !contains(fromJSON('["kburym","odykyi","biomekonoko"]'), github.event.pull_request.user.login)
     permissions:
       pull-requests: write
-    uses: flisk-sh/.github/.github/workflows/founding-badge-offer.yml@main
+    uses: flisk-sh/.github/.github/workflows/founding-badge-offer.yml@5c977c546c15e3ae078280181aaa68a6f0a4496a # main
