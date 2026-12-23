@@ -1,3 +1,4 @@
+// gel:no-site-chrome the local control app: its page holds the control token, so no script from another site
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";

@@ -31,6 +31,7 @@
 /media/*
   Cache-Control: public, max-age=86400
 
+# gel:no-site-chrome the /demo/* policy stays closed; the site's own pages already load the bar.
 # The real app inside the page: it uses inline styles, and only this site may frame it.
 /demo/*
   ! Content-Security-Policy
