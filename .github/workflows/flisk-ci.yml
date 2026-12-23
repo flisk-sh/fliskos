@@ -3,6 +3,11 @@ name: Flisk CI
 
 on:
   pull_request:
+    # a PR that only moves GEL's files runs the GEL guards and nothing here (flisk-sh/gel ADR 0015)
+    paths-ignore:
+      - ".github/workflows/gel*.yml"
+      - ".github/workflows/endowment.yml"
+      - "docs/gel.json"
   push:
     branches: [main]
   schedule:
@@ -19,11 +24,11 @@ concurrency:
 jobs:
   dependency-review:
     if: github.event_name == 'pull_request'
-    uses: flisk-sh/.github/.github/workflows/dependency-review.yml@b5eeea945364038cd2143e9676b77fc9af293dfa # v1.4.0
+    uses: flisk-sh/.github/.github/workflows/dependency-review.yml@f4a7cf54a888162729b0710bfbc54e92b0128c80 # v1.5.0
 
   codeql:
     permissions:
       contents: read
       security-events: write
       actions: read
-    uses: flisk-sh/.github/.github/workflows/codeql.yml@b5eeea945364038cd2143e9676b77fc9af293dfa # v1.4.0
+    uses: flisk-sh/.github/.github/workflows/codeql.yml@f4a7cf54a888162729b0710bfbc54e92b0128c80 # v1.5.0

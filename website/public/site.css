@@ -9,7 +9,7 @@
 	--line-strong: rgba(255, 255, 255, 0.2);
 	--accent: #3b6ff5;
 	--accent-text: #8fb0ff;
-	--sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+	--sans: "Flisk Sans", system-ui, sans-serif;
 	--mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
@@ -21,7 +21,7 @@ body {
 	margin: 0;
 	background: var(--bg);
 	color: var(--text);
-	font: 16px/1.55 var(--sans);
+	font: 400 16px/1.55 var(--sans);
 	-webkit-font-smoothing: antialiased;
 }
 
@@ -112,7 +112,7 @@ header.top .lang-menu a[aria-current="true"]::after { content: "\2713"; }
 	.tile.flisk { --tilt: -6deg; right: 11%; top: 418px; width: 72px; height: 72px; border-radius: 19px; }
 }
 
-h1 { margin: 0 0 22px; font-size: clamp(3rem, 7vw, 5rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; }
+h1 { margin: 0 0 22px; font-size: clamp(3rem, 7vw, 5rem); font-weight: 450; line-height: 1.05; letter-spacing: -0.016em; }
 .lede { max-width: 37rem; margin: 0 0 30px; color: var(--muted); font-size: 1.16rem; }
 
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 11px 20px; border: 1px solid var(--line-strong); border-radius: 10px; background: #141416; color: var(--text); font: 600 0.94rem var(--sans); text-decoration: none; cursor: pointer; transition: filter 0.15s; }
@@ -161,7 +161,7 @@ button.shot.try:hover .try-label, button.shot.try:focus-visible .try-label { opa
 section { scroll-margin-top: 64px; }
 section.wrap { padding-top: 128px; }
 
-h2 { margin: 0 0 12px; font-size: clamp(1.75rem, 3.4vw, 2.5rem); font-weight: 600; line-height: 1.12; letter-spacing: -0.025em; }
+h2 { margin: 0 0 12px; font-size: clamp(1.75rem, 3.4vw, 2.5rem); font-weight: 450; line-height: 1.12; letter-spacing: -0.016em; }
 
 .feature { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; }
 .feature.flip .copy { order: 2; }
@@ -191,7 +191,7 @@ h2 { margin: 0 0 12px; font-size: clamp(1.75rem, 3.4vw, 2.5rem); font-weight: 60
 .notes li + li { margin-top: 6px; }
 
 .closing { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.closing h2 { font-size: clamp(2.2rem, 5.4vw, 3.75rem); line-height: 1.06; letter-spacing: -0.03em; }
+.closing h2 { font-size: clamp(2.2rem, 5.4vw, 3.75rem); line-height: 1.06; letter-spacing: -0.016em; }
 .commands { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: min(100%, 38rem); }
 .command { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 9px 9px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .command code { min-width: 0; overflow-x: auto; font-size: 0.9rem; white-space: nowrap; }

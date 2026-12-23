@@ -1,9 +1,23 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-import { TOOL_COMMANDS, cleanupCandidates, cliBinaryCandidates, commonProjectScanRoots, discoverProjectRoot, discoverProjects, findClaudeDesktopApp, normalizeState, probeCli, projectFile, resolveProjects, resolveTdkBinary, startAppServer, startupScanRoots } from "../src/app.js";
+import { TOOL_COMMANDS, cleanupCandidates, cliBinaryCandidates, commonProjectScanRoots, discoverProjectRoot, discoverProjects, findClaudeDesktopApp, maskPaths, normalizeState, probeCli, projectFile, resolveProjects, resolveTdkBinary, startAppServer, startupScanRoots } from "../src/app.js";
+
+describe("maskPaths", () => {
+  it("replaces the home directory while keeping the message and file name readable", () => {
+    const message = `Could not open ${join(homedir(), "projects", "settings.json")}`;
+    const expected = "Could not open ~" + join("/", "projects", "settings.json");
+    assert.equal(maskPaths(message), expected);
+    assert.equal(JSON.parse(maskPaths(JSON.stringify(message))), expected);
+  });
+
+  it("leaves text without paths unchanged", () => {
+    const message = "Could not open project. Try again later.";
+    assert.equal(maskPaths(message), message);
+  });
+});
 
 const servers = [];
 const tempDirs = [];
@@ -412,6 +426,71 @@ describe("FliskOS local server", () => {
       assert.equal(peak, 4);
     });
   }
+
+  it("limits dashboard refreshes to the selected, running, and stopped project intervals", async (context) => {
+    const initial = 10_000;
+    context.mock.timers.enable({ apis: ["Date"], now: initial });
+    const projects = [
+      { id: "selected", name: "Selected", root: "/projects/selected" },
+      { id: "running", name: "Running", root: "/projects/running" },
+      { id: "stopped", name: "Stopped", root: "/projects/stopped" },
+    ];
+    const calls = [];
+    const runCommand = async (project, [command]) => {
+      if (command === "status") calls.push(project.id);
+      const status = project.id === "running" ? "ready" : "stopped";
+      return { status: 0, stderr: "", stdout: JSON.stringify({ data: { resources: [{ name: "api", status }] } }) };
+    };
+    const started = await serverFor({ projects, runCommand });
+    const get = async (query = "") => {
+      const response = await fetch(new URL(`/api/projects${query}`, started.url), { headers: { "x-flisk-token": started.token } });
+      assert.equal(response.status, 200);
+      return response.json();
+    };
+    await get();
+    calls.length = 0;
+
+    context.mock.timers.setTime(initial + 7_000);
+    assert.equal((await get("?fast=1&selected=selected")).projects.length, 3);
+    assert.deepEqual(calls.splice(0), ["selected"]);
+
+    context.mock.timers.setTime(initial + 28_000);
+    await get("?fast=1&selected=selected");
+    assert.deepEqual(calls.splice(0), ["selected", "running"]);
+
+    context.mock.timers.setTime(initial + 63_000);
+    await get("?fast=1&selected=selected");
+    assert.deepEqual(calls.splice(0), ["selected", "running", "stopped"]);
+
+    await get("?fast=1&selected=selected&refresh=1");
+    assert.deepEqual(calls.splice(0), ["selected", "running", "stopped"]);
+  });
+
+  it("promotes the selected project in an existing dashboard queue without duplicating its read", async () => {
+    const projects = Array.from({ length: 9 }, (_, index) => ({
+      id: `project-${index}`, name: `Project ${index}`, root: `/projects/project-${index}`,
+    }));
+    const { promise: gate, resolve: release } = Promise.withResolvers();
+    const calls = [];
+    const runCommand = async (project, [command]) => {
+      if (command === "status") calls.push(project.id);
+      await gate;
+      return { status: 0, stderr: "", stdout: JSON.stringify({ data: {} }) };
+    };
+    const started = await serverFor({ projects, runCommand });
+    const get = (query) => fetch(new URL(`/api/projects${query}`, started.url), { headers: { "x-flisk-token": started.token } });
+    try {
+      await (await get("?fast=1&selected=")).json();
+      assert.equal(calls.length, 4);
+      await (await get("?fast=1&selected=project-8")).json();
+    } finally {
+      release();
+    }
+    const result = await (await get("")).json();
+    assert.deepEqual(result.projects.map((project) => project.id), projects.map((project) => project.id));
+    assert.equal(calls[4], "project-8");
+    assert.equal(new Set(calls).size, calls.length);
+  });
 
   it("gives bring-your-own resources a direct endpoint from directUrl or their declared port", async () => {
     const runCommand = async () => ({

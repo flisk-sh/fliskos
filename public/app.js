@@ -2,6 +2,9 @@ const token = document.querySelector('meta[name="flisk-token"]').content;
 const content = document.querySelector("#content");
 const projectList = document.querySelector("#project-list");
 const search = document.querySelector("#search");
+const formDialog = document.querySelector("#form-dialog");
+const appTitle = document.title;
+let viewTitle = appTitle;
 let projects = [];
 let selectedProjectId = null;
 // "agents" or "apps" while one of those views is open (both live in os.js); null shows the projects.
@@ -42,7 +45,7 @@ async function api(url, options = {}) {
 const PENDING_STATES = new Set(["building", "starting", "settling", "in_progress", "in-progress", "pending"]);
 
 function statusClass(value) {
-  if (value === "ready" || value === "running") return "ready";
+  if (value === "ready" || value === "running" || value === "running-without-tilt") return "ready";
   if (value === "error" || value === "failed") return "error";
   if (PENDING_STATES.has(value)) return "pending";
   return "";
@@ -51,6 +54,7 @@ function statusClass(value) {
 function statusLabel(value) {
   if (value === "ready") return "Ready";
   if (value === "running") return "Running";
+  if (value === "running-without-tilt") return "Running · Tilt off";
   if (value === "error" || value === "failed") return "Error";
   if (value === "stopped" || value === "not-running") return "Stopped";
   if (!value) return "Unknown";
@@ -128,11 +132,20 @@ function menuButton(items) {
   return `<div class="menu-wrap"><button class="icon-btn" type="button" data-menu title="More actions" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="10" r="1.5" fill="currentColor"/><circle cx="10" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1.5" fill="currentColor"/></svg></button><div class="menu" role="menu" hidden>${items.map((item) => item === "-" ? `<hr>` : `<button type="button" role="menuitem" data-action="${esc(item.action)}" data-iconed="1" ${Object.entries(item.data || {}).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")}><svg viewBox="0 0 20 20" aria-hidden="true">${ICONS[ACTION_ICONS[item.action]] || ""}</svg>${esc(item.label)}</button>`).join("")}</div></div>`;
 }
 
-// Start is disabled while the project runs and Stop while it is stopped. Unknown state (pending or unreadable) leaves both enabled.
+function projectRuntimeState(project) {
+  if (project.tiltRunning) return "running";
+  // The CLI reports a completed one-shot job as ready too, but it has no process left to stop.
+  const hasLiveResource = (project.resources || []).some((resource) =>
+    (resource.status === "ready" || resource.status === "running") && resource.statusReason !== "finished");
+  return hasLiveResource ? "running-without-tilt" : "stopped";
+}
+
+// Start is still available without Tilt, so it can be started again. Stop remains available for live resources.
+// Unknown state (pending or unreadable) leaves both enabled.
 function actionSet(project, scope = "project", name = "") {
   const known = !project.pending && !project.error;
-  const running = Boolean(project.tiltRunning);
-  return `<div class="row-actions">${actionButton("start", project, scope, name, "Start", "", known && running)}${scope === "project" ? `${actionButton("stop", project, scope, name, "Stop", "", known && !running)}${actionButton("restart", project, scope, name, "Restart")}` : ""}</div>`;
+  const running = projectRuntimeState(project) !== "stopped";
+  return `<div class="row-actions">${actionButton("start", project, scope, name, "Start", "", known && project.tiltRunning)}${scope === "project" ? `${actionButton("stop", project, scope, name, "Stop", "", known && !running)}${actionButton("restart", project, scope, name, "Restart")}` : ""}</div>`;
 }
 
 // UI state lives in a file via /api/state: the page origin (random port) changes every launch, so browser storage would forget it.
@@ -215,7 +228,7 @@ function pinnedResourcesPanel() {
     rows.push(`<div class="resource-row pinned-row">
       <div class="resource-name" title="${esc(resource.name)}">${esc(resource.name)}<span class="resource-type">${esc(project.name)}${resource.type ? ` · ${esc(resource.type)}` : ""}</span></div>
       ${statusMarkup(resource.status)}
-      ${resource.url ? `<a class="resource-url" href="${esc(resource.url)}" target="_blank" rel="noreferrer">${esc(resource.url)}</a>` : `<span class="resource-url">No endpoint</span>`}
+      ${resource.url ? `<a class="resource-url" href="${esc(resource.url)}" title="${esc(resource.url)}" target="_blank" rel="noreferrer">${esc(resource.url)}</a>` : `<span class="resource-url">No endpoint</span>`}
       <div class="resource-actions">${iconButton("start", `Start ${resource.name}`, { project: project.id, scope: "resource", name: resource.name })}${iconButton("logs", "Recent logs", { project: project.id, name: resource.name })}${iconButton("pin-resource", "Unpin resource", { project: project.id, name: resource.name, pinned: "1" })}</div>
     </div>`);
   }
@@ -240,7 +253,7 @@ function tokenBarMarkup(tokens, label, inline = false) {
 function overviewGauges(ready, resources) {
   const scores = projects.map((project) => doctors.get(project.id)?.score).filter((score) => typeof score === "number");
   const average = scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : null;
-  const running = projects.filter((project) => project.tiltRunning).length;
+  const running = projects.filter((project) => projectRuntimeState(project) !== "stopped").length;
   const failed = projects.filter((project) => doctors.get(project.id)?.error).length;
   const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : null);
   const healthCaption = scores.length
@@ -269,8 +282,8 @@ function renderOverview() {
   const rows = visible.map((project) => {
     const conflicts = (project.conflicts || []).length;
     return `<div class="project-row">
-      <button class="project-open" type="button" data-select-project="${esc(project.id)}">${symbolMarkup(project.name, project.error ? "error" : project.tiltRunning ? "ready" : "")}<span class="row-title"><strong>${esc(project.name)}${pinnedProjects.has(project.id) ? PIN_GLYPH : ""}</strong><small>${esc(project.path)}</small></span></button>
-      ${project.pending ? `<span class="status-label"><i class="state-dot"></i>Checking…</span>` : project.error ? `<span class="status-label"><i class="state-dot error"></i>Unavailable</span>` : statusMarkup(project.tiltRunning ? "running" : "stopped")}
+      <button class="project-open" type="button" data-select-project="${esc(project.id)}">${symbolMarkup(project.name, project.error ? "error" : statusClass(projectRuntimeState(project)))}<span class="row-title"><strong>${esc(project.name)}${pinnedProjects.has(project.id) ? PIN_GLYPH : ""}</strong><small title="${esc(project.path)}">${esc(project.path)}</small></span></button>
+      ${project.pending ? `<span class="status-label"><i class="state-dot"></i>Checking…</span>` : project.error ? `<span class="status-label"><i class="state-dot error"></i>Unavailable</span>` : statusMarkup(projectRuntimeState(project))}
       ${scoreMarkup(project)}
       <span class="row-meta resources-count ${project.error ? "row-error" : ""}" ${project.error ? `title="${esc(project.error)}"` : ""}>${project.pending ? "" : project.error ? esc(shortText(project.error, 60)) : `<span class="res-text">${(project.resources || []).length} resources</span>${conflicts ? ` <span class="badge warn" title="${conflicts} configured port conflicts">${conflicts} conflicts</span>` : ""}${doctors.get(project.id)?.error ? ` <span class="badge bad" title="${esc(doctors.get(project.id).error)}">Doctor failed</span>` : ""}`}</span>
       ${actionSet(project, "project", "", true)}
@@ -320,7 +333,7 @@ function renderDetail(project) {
     const resourcesMarkup = items.length ? items.map((resource) => `<div class="resource-row">
       <div class="resource-name" title="${esc(resource.name)}"><i class="state-dot ${statusClass(resource.status)} row-dot"></i>${esc(resource.name)}${resource.type ? `<span class="resource-type">${esc(resource.type)}</span>` : `<span class="resource-type">Type not reported</span>`}</div>
       ${statusMarkup(resource.status)}
-      ${resource.url ? `<a class="resource-url" href="${esc(resource.url)}" target="_blank" rel="noreferrer">${esc(resource.url)}</a>` : `<span class="resource-url">No endpoint</span>`}
+      ${resource.url ? `<a class="resource-url" href="${esc(resource.url)}" title="${esc(resource.url)}" target="_blank" rel="noreferrer">${esc(resource.url)}</a>` : `<span class="resource-url">No endpoint</span>`}
       <div class="resource-actions">${iconButton("start", `Start ${resource.name}`, { project: project.id, scope: "resource", name: resource.name })}${iconButton("move-resource", "Move to another stack", { project: project.id, name: resource.name, stack: resource.stack || "" })}${iconButton("logs", "Recent logs", { project: project.id, name: resource.name })}${iconButton("pin-resource", pinnedResources.has(`${project.id}/${resource.name}`) ? "Unpin resource" : "Pin resource", { project: project.id, name: resource.name, pinned: pinnedResources.has(`${project.id}/${resource.name}`) ? "1" : "0" })}</div>
     </div>`).join("") : `<div class="resource-row"><span class="resource-name">No resources assigned</span></div>`;
     const quickActions = key === UNASSIGNED_KEY ? "" : `<div class="stack-quick">${iconButton("start", `Start stack ${name}`, { project: project.id, scope: "stack", name })}</div>`;
@@ -337,7 +350,7 @@ function renderDetail(project) {
         { action: "hide-project", label: hidden.has(project.id) ? "Unhide project" : "Hide project", data: { project: project.id } },
       ])}</div></div>
     ${progressMarkup(project.id)}
-    <div class="detail-meta">${project.pending ? `<span class="status-label"><i class="state-dot"></i>Checking status…</span>` : project.error ? `<span class="status-label"><i class="state-dot error"></i>Unavailable</span>` : `${statusMarkup(project.tiltRunning ? "running" : "stopped")}<span class="meta-item">${resources.length} resources</span><span class="meta-item">${realStackCount} stack${realStackCount === 1 ? "" : "s"}</span>`}<span hidden></span></div>
+    <div class="detail-meta">${project.pending ? `<span class="status-label"><i class="state-dot"></i>Checking status…</span>` : project.error ? `<span class="status-label"><i class="state-dot error"></i>Unavailable</span>` : `${statusMarkup(projectRuntimeState(project))}<span class="meta-item">${resources.length} resources</span><span class="meta-item">${realStackCount} stack${realStackCount === 1 ? "" : "s"}</span>`}<span hidden></span></div>
     ${tokenBarMarkup(project.tokens, "Generated share (est.)", true)}
     ${ports ? `<div class="ports">${ports}</div>` : ""}${conflictDetails}
     ${doctorSection(project)}
@@ -354,7 +367,8 @@ function saveCollapsed() { saveState(); }
 
 function collapsible(id, title, body, right = "") {
   const shut = collapsed.has(id);
-  return `<section class="panel ${shut ? "collapsed" : ""}" data-panel="${esc(id)}"><div class="panel-head"><button class="panel-toggle" type="button" aria-expanded="${!shut}">${chevronMarkup()}<span>${esc(title)}</span></button><span class="panel-right">${right}</span></div><div class="panel-body">${body}</div></section>`;
+  const headingId = `panel-title-${esc(id)}`;
+  return `<section class="panel ${shut ? "collapsed" : ""}" data-panel="${esc(id)}" aria-labelledby="${headingId}"><div class="panel-head"><h2 class="panel-head-title" id="${headingId}"><button class="panel-toggle" type="button" aria-expanded="${!shut}">${chevronMarkup()}<span>${esc(title)}</span></button></h2><span class="panel-right">${right}</span></div><div class="panel-body">${body}</div></section>`;
 }
 
 function chevronMarkup() {
@@ -390,6 +404,11 @@ function syncNav() {
   document.querySelector("#apps-nav").classList.toggle("active", page === "apps");
 }
 
+function syncDocumentTitle() {
+  const formTitle = formDialog.open && formDialog.querySelector("[data-tab-title]")?.dataset.tabTitle;
+  document.title = formTitle ? `${formTitle} · ${appTitle}` : viewTitle;
+}
+
 function render() {
   const view = page ?? selectedProjectId ?? "overview";
   const scrollTop = view === lastView ? content.scrollTop : 0;
@@ -401,6 +420,8 @@ function render() {
   else if (page === "apps") renderApps();
   else if (selected) renderDetail(selected);
   else renderOverview();
+  viewTitle = !page && selected ? `${selected.name} · ${appTitle}` : appTitle;
+  syncDocumentTitle();
   syncNav();
   applyCliCapability();
   decorateButtons();
@@ -630,19 +651,27 @@ function applyCliCapability() {
 
 let pendingTimer = null;
 
-async function refreshData() {
+function pollProjects() {
+  if (!document.hidden) void refreshData();
+}
+
+async function refreshData({ force = false } = {}) {
   try {
     if (!stateLoaded) await loadState();
     const cliRequest = api("/api/cli").catch(() => null).then((value) => { cli = value; cliChecked = true; if (projects.length) render(); });
-    const response = await api("/api/projects?fast=1");
+    const params = new URLSearchParams({ fast: "1", selected: selectedProjectId ?? "" });
+    if (force) params.set("refresh", "1");
+    const response = await api(`/api/projects?${params}`);
     void cliRequest;
     projects = response.projects || [];
     if (selectedProjectId && !projects.some((project) => project.id === selectedProjectId)) selectedProjectId = null;
     render();
     // Poll quickly until every status is in, and only then start doctor runs so they don't compete for CPU.
     clearTimeout(pendingTimer);
-    if (projects.some((project) => project.pending)) pendingTimer = setTimeout(refreshData, 900);
-    else {
+    if (document.hidden) return;
+    if (response.refreshingSelected || projects.some((project) => project.pending)) {
+      pendingTimer = setTimeout(pollProjects, 900);
+    } else {
       void loadDoctors();
       void loadAgentBoards();
     }
@@ -878,7 +907,7 @@ async function pollJobs() {
         doctors.delete(job.project);
         if (job.state === "failed") showNotice(`${name}: ${job.message || "the action failed."}`, true, false, null, job.project);
         else showNotice(`${name}: ${job.progress?.percent === 100 ? "all resources are ready." : job.message || "done."}`, false, false, null, job.project);
-        void refreshData();
+        pollProjects();
       }
     }
     for (const projectId of [...jobsByProject.keys()]) if (!seen.has(projectId)) jobsByProject.delete(projectId);
@@ -900,6 +929,7 @@ projectList.addEventListener("click", (event) => {
   selectedProjectId = button.dataset.selectProject;
   page = null;
   render();
+  pollProjects();
 });
 
 content.addEventListener("click", (event) => {
@@ -915,6 +945,7 @@ content.addEventListener("click", (event) => {
     selectedProjectId = button.dataset.selectProject;
     page = null;
     render();
+    pollProjects();
     return;
   }
   if (button.dataset.action) void handleAction(button);
@@ -985,7 +1016,7 @@ document.querySelector("#refresh").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
-  try { await refreshData(); } finally {
+  try { await refreshData({ force: true }); } finally {
     button.disabled = false;
     button.removeAttribute("aria-busy");
   }
@@ -1022,8 +1053,12 @@ function setAiInspect(on) {
 document.querySelector("#log-ai").addEventListener("change", (event) => {
   if (event.target.id === "ai-inspect-toggle") setAiInspect(event.target.checked);
 });
-refreshData();
-setInterval(refreshData, 7000);
+pollProjects();
+setInterval(pollProjects, 7000);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) clearTimeout(pendingTimer);
+  else pollProjects();
+});
 setTimeout(pollJobs, 1200);
 setInterval(() => { if (!jobTimer) void pollJobs(); }, 15000);
 
@@ -1084,7 +1119,7 @@ async function loadMeta() {
   return meta;
 }
 
-const formDialog = document.querySelector("#form-dialog");
+formDialog.addEventListener("close", syncDocumentTitle);
 
 function fieldMarkup(field) {
   const id = `f-${field.name}`;
@@ -1095,12 +1130,13 @@ function fieldMarkup(field) {
   return `<label class="field" for="${id}">${esc(field.label)}<input id="${id}" name="${esc(field.name)}" type="${field.type === "number" ? "number" : "text"}" value="${esc(field.value ?? "")}" placeholder="${esc(field.placeholder ?? "")}" autocomplete="off" spellcheck="false" ${field.list ? `list="${id}-list"` : ""}>${field.list ? `<datalist id="${id}-list">${field.list.map((item) => `<option value="${esc(item)}"></option>`).join("")}</datalist>` : ""}${hint}</label>`;
 }
 
-function openForm({ title, intro = "", fields, submit, validate, run }) {
+function openForm({ title, intro = "", fields, submit, validate, run, useTabTitle = false }) {
   formDialog.innerHTML = `<form class="form" novalidate>
     <div class="modal-head"><h2 id="form-title">${esc(title)}</h2><button class="button quiet" type="button" data-close>${btnIcon("close")}Close</button></div>
     <div class="form-body">${intro ? `<p class="form-intro">${esc(intro)}</p>` : ""}<div id="form-error" class="form-error" role="alert" tabindex="-1" hidden></div>${fields.map(fieldMarkup).join("")}<pre class="form-output" hidden></pre></div>
     <div class="form-foot"><button class="button" type="button" data-close>${btnIcon("close")}Cancel</button><button class="button primary" type="submit">${esc(submit)}</button></div></form>`;
   const form = formDialog.querySelector("form");
+  if (useTabTitle) form.dataset.tabTitle = title;
   const errorBox = form.querySelector(".form-error");
   const output = form.querySelector(".form-output");
   const submitButton = form.querySelector('[type="submit"]');
@@ -1162,6 +1198,7 @@ function openForm({ title, intro = "", fields, submit, validate, run }) {
     }
   });
   formDialog.showModal();
+  syncDocumentTitle();
   form.querySelector("input, select")?.focus();
 }
 
@@ -1263,6 +1300,7 @@ async function openNewProject() {
   const info = await loadMeta();
   openForm({
     title: "New project",
+    useTabTitle: true,
     intro: `Runs ${cliProgram()} project to create a blank project or clone a starter template.`,
     fields: [
       { name: "name", label: "Folder name", placeholder: "my-shop" },
@@ -1323,6 +1361,7 @@ async function openBuildWithAi() {
   for (const close of formDialog.querySelectorAll("[data-close]")) close.addEventListener("click", () => formDialog.close());
   for (const link of formDialog.querySelectorAll(".ai-btn")) link.addEventListener("click", () => formDialog.close());
   formDialog.showModal();
+  syncDocumentTitle();
 }
 
 async function openDiskCleanup() {

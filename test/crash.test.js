@@ -1030,7 +1030,8 @@ describe("persistent UI state (pins, hidden, collapsed)", () => {
     assert.deepEqual(readAppState(join(dir, "missing.json")), normalizeState(null));
     assert.equal(writeAppState({ hidden: ["a"] }, path), true);
     assert.deepEqual(readdirSync(dir), ["state.json"], "no temp files left behind");
-    assert.equal(writeAppState({}, "/definitely/not/writable/state.json"), false);
+    // A file cannot be the parent directory, even for a privileged test runner.
+    assert.equal(writeAppState({}, join(path, "state.json")), false);
   });
 
   it("migrates the legacy state file when the default state path is missing", () => {
