@@ -381,17 +381,9 @@ describe("website typeface", () => {
 	it("says on both pages where the font loads from", () => {
 		for (const page of ["index.html", "zh/index.html"]) {
 			const html = read(page);
-			const urls = [...html.matchAll(/https:\/\/[^\s"'<>]+/g)].map((m) => m[0]);
-			assert.ok(
-				urls.some((u) => {
-					try {
-						return new URL(u).hostname === "raw.githubusercontent.com";
-					} catch {
-						return false;
-					}
-				}),
-				page,
-			);
+			// The sentence names the host without a scheme, so compare whole words.
+			const words = html.split(/[^a-z0-9.-]+/i);
+			assert.ok(words.includes("raw.githubusercontent.com"), page);
 		}
 	});
 
