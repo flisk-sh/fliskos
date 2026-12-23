@@ -34,5 +34,5 @@
 # The real app inside the page: it uses inline styles, and only this site may frame it.
 /demo/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://flisk.si; font-src https://raw.githubusercontent.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si; font-src https://raw.githubusercontent.com; img-src 'self' data: https://flisk.si; connect-src 'self' https://analytics.flisk.si; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
   Cache-Control: public, max-age=300
