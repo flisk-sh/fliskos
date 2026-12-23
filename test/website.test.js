@@ -187,6 +187,13 @@ describe("website analytics", () => {
 		const demo = headers.slice(headers.indexOf("/demo/*"));
 		assert.ok(!demo.includes("flisk.sh") && !demo.includes("analytics.flisk.si"));
 	});
+
+	it("keeps scripts from other sites out of the local app, whose page holds the control token", () => {
+		const server = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+		const app = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+		assert.match(server, /script-src 'self'; [^"]*connect-src 'self';/);
+		assert.doesNotMatch(app, /<script[^>]+src="https?:/);
+	});
 });
 
 describe("website Chinese translation", () => {
