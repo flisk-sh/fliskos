@@ -340,3 +340,51 @@ describe("website security.txt", () => {
 		assert.match(block, /Cache-Control: public, max-age=86400/);
 	});
 });
+
+describe("website typeface", () => {
+	const link = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
+	const headers = read("_headers");
+	const policies = headers.split("\n").filter((l) => l.trim().startsWith("Content-Security-Policy:"));
+	const directive = (csp, name) => csp.split(";").map((d) => d.trim().split(/\s+/)).find(([n]) => n === name) ?? [];
+
+	it("links Flisk Sans before the site stylesheet on every page", () => {
+		for (const page of ["index.html", "zh/index.html", "404.html"]) {
+			const html = read(page);
+			assert.ok(html.includes(link), `${page} has no Flisk Sans stylesheet`);
+			assert.ok(html.indexOf(link) < html.indexOf('href="/site.css"'), `${page}: font link comes before site.css`);
+		}
+	});
+
+	it("allows the stylesheet and the font files in the site policy and the demo policy, and no other font host", () => {
+		assert.equal(policies.length, 2, "the site policy and the demo policy");
+		for (const csp of policies) {
+			assert.ok(directive(csp, "style-src").includes("https://flisk.si"), "style-src must allow https://flisk.si");
+			assert.deepEqual(directive(csp, "font-src"), ["font-src", "https://raw.githubusercontent.com"]);
+			assert.doesNotMatch(csp, /fonts\.(googleapis|gstatic)\.com/);
+		}
+	});
+
+	it("drops the old system and Inter stacks from the site", () => {
+		const css = read("site.css");
+		assert.match(css, /--sans: "Flisk Sans", system-ui, sans-serif;/);
+		assert.doesNotMatch(css, /-apple-system|Segoe UI|"Inter"/);
+	});
+
+	it("says on both pages where the font loads from", () => {
+		for (const page of ["index.html", "zh/index.html"]) assert.ok(read(page).includes("raw.githubusercontent.com"), page);
+	});
+
+	it("gives the built demo Flisk Sans too, while the app itself keeps the system font", async () => {
+		const out = mkdtempSync(join(tmpdir(), "fliskos-font-"));
+		try {
+			await buildDemo(out);
+			const page = readFileSync(join(out, "index.html"), "utf8");
+			assert.ok(page.includes(link));
+			assert.ok(page.indexOf(link) < page.indexOf("<style>"));
+			assert.ok(!page.includes("SF Pro Text"));
+			assert.match(page, /font-family: "Flisk Sans", system-ui, sans-serif;/);
+		} finally {
+			rmSync(out, { recursive: true, force: true });
+		}
+	});
+});

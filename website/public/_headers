@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si; style-src 'self' 'unsafe-inline'; img-src 'self' https://flisk.si; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors https://analytics.flisk.si
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si; style-src 'self' 'unsafe-inline' https://flisk.si; img-src 'self' https://flisk.si; font-src https://raw.githubusercontent.com; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors https://analytics.flisk.si
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
@@ -34,5 +34,5 @@
 # The real app inside the page: it uses inline styles, and only this site may frame it.
 /demo/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://flisk.si; font-src https://raw.githubusercontent.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
   Cache-Control: public, max-age=300
