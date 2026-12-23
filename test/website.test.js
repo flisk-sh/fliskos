@@ -346,6 +346,14 @@ describe("website typeface", () => {
 	const headers = read("_headers");
 	const policies = headers.split("\n").filter((l) => l.trim().startsWith("Content-Security-Policy:"));
 	const directive = (csp, name) => csp.split(";").map((d) => d.trim().split(/\s+/)).find(([n]) => n === name) ?? [];
+	const isExactHttpsFliskSiSource = (value) => {
+		try {
+			const url = new URL(value);
+			return url.protocol === "https:" && url.hostname === "flisk.si";
+		} catch {
+			return false;
+		}
+	};
 
 	it("links Flisk Sans before the site stylesheet on every page", () => {
 		for (const page of ["index.html", "zh/index.html", "404.html"]) {
@@ -358,7 +366,7 @@ describe("website typeface", () => {
 	it("allows the stylesheet and the font files in the site policy and the demo policy, and no other font host", () => {
 		assert.equal(policies.length, 2, "the site policy and the demo policy");
 		for (const csp of policies) {
-			assert.ok(directive(csp, "style-src").includes("https://flisk.si"), "style-src must allow https://flisk.si");
+			assert.ok(directive(csp, "style-src").some(isExactHttpsFliskSiSource), "style-src must allow https://flisk.si");
 			assert.deepEqual(directive(csp, "font-src"), ["font-src", "https://raw.githubusercontent.com"]);
 			assert.doesNotMatch(csp, /fonts\.(googleapis|gstatic)\.com/);
 		}
