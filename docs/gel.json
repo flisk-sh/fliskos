@@ -82,7 +82,11 @@
     "workflow-pipe-to-shell": "report",
     "shared-files": "report",
     "third-party-hosts": "report",
-    "shared-legal-pages": "report"
+    "shared-legal-pages": "report",
+    "said-untested": "report",
+    "browser-tests-run": "report",
+    "crawl-loop": "report",
+    "redundant-npm-install": "report"
   },
   "status": "experimental",
   "owner": "@odykyi"
