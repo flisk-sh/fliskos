@@ -86,7 +86,10 @@
     "said-untested": "report",
     "browser-tests-run": "report",
     "crawl-loop": "report",
-    "redundant-npm-install": "report"
+    "redundant-npm-install": "report",
+    "file-url-path": "report",
+    "path-outside": "report",
+    "unread-page": "report"
   },
   "status": "experimental",
   "owner": "@odykyi"
