@@ -39,7 +39,8 @@ jobs:
       contents: write
     needs: release-gate
     name: Mac app
-    runs-on: macos-latest
+    # The Apple-chip Macs are often taken for longer than GitHub waits; build.sh builds both architectures on either kind.
+    runs-on: macos-15-intel
     timeout-minutes: 20
     outputs:
       tag: ${{ steps.published.outputs.tag }}
