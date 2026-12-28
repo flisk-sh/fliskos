@@ -9,7 +9,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: gel-${{ github.repository }}-${{ github.ref }}
+  # On main every commit keeps its own run: the release gate reads a cancelled check as a red one.
+  group: gel-${{ github.repository }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
   gel:
