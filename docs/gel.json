@@ -89,7 +89,9 @@
     "redundant-npm-install": "report",
     "file-url-path": "report",
     "path-outside": "report",
-    "unread-page": "report"
+    "unread-page": "report",
+    "stale-lockfile": "report",
+    "security-txt-expiry": "report"
   },
   "status": "experimental",
   "owner": "@odykyi"
