@@ -25,6 +25,11 @@ jobs:
   release-gate:
     name: release-gate
     uses: flisk-sh/.github/.github/workflows/release-gate.yml@main
+    with:
+      # deploy.yml puts the website live and is no part of the app: a newer merge replaces its waiting run, which then counts as
+      # cancelled. The website tests it runs are in ci.yml, and that check must be green.
+      require: CI passed
+      ignore: "^(Release gate|release|publish|deploy / )"
     permissions:
       contents: read
       checks: read

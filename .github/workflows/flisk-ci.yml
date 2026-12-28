@@ -18,7 +18,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: flisk-ci-${{ github.repository }}-${{ github.ref }}
+  # On main every commit keeps its own run: the release gate reads a cancelled check as a red one, and the release stops.
+  group: flisk-ci-${{ github.repository }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
