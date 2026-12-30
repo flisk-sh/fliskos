@@ -598,7 +598,7 @@ describe("Docker restart", () => {
 
 describe("username masking", () => {
   it("masks the home path and any /Users/<name> in every JSON response", async () => {
-    const user = homedir().split("/").pop();
+    const user = homedir().split(/[\\/]/).pop();
     const home = homedir();
     const { server } = await boot({
       projects: [{ id: "a", name: "a", root: `${home}/Developer/a` }],
