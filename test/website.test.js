@@ -10,6 +10,7 @@ import * as workerModule from "../website/worker.js";
 
 const worker = workerModule.default;
 const MAC_ZIP = "https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.zip";
+const MAC_DMG = MAC_ZIP.replace(/zip$/, "dmg");
 const site = new URL("../website/public/", import.meta.url);
 const read = (path) => readFileSync(new URL(path, site), "utf8");
 
@@ -24,10 +25,10 @@ describe("website worker", () => {
 		assert.equal(response.headers.get("location"), "https://os.flisk.si/download/mac?x=1");
 	});
 
-	it("sends /download/mac to the latest release zip", async () => {
+	it("sends /download/mac to the latest release disk image", async () => {
 		const response = await worker.fetch(new Request("https://os.flisk.si/download/mac"), {});
 		assert.equal(response.status, 302);
-		assert.equal(response.headers.get("location"), MAC_ZIP);
+		assert.equal(response.headers.get("location"), MAC_DMG);
 	});
 
 	it("sends /download/windows to the latest Windows zip", async () => {

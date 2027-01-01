@@ -21,10 +21,23 @@ A silent 10-second loop. Every screen is a real capture of FliskOS running a dem
 
 | Platform | Download | Notes |
 |---|---|---|
-| macOS | [.dmg](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.dmg) | Open it and drag FliskOS into Applications. Or, with no warning: `brew tap flisk-sh/fliskos https://github.com/flisk-sh/fliskos && brew trust flisk-sh/fliskos && brew install --cask fliskos` or `curl -fsSL https://os.flisk.si/install.sh \| sh` |
+| macOS | [.dmg](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.dmg) | Drag FliskOS into Applications, then follow First run on a Mac below. Or, with no warning: `brew tap flisk-sh/fliskos https://github.com/flisk-sh/fliskos && brew trust flisk-sh/fliskos && brew install --cask fliskos` or `curl -fsSL https://os.flisk.si/install.sh \| sh` |
 | Windows | [.zip](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-windows.zip) | Needs Node.js 22.12+ or Bun and the Flisk CLI |
 
-**First run on a Mac:** the app is not signed by Apple, because we pay no fee, so the Mac stops it once. Press **Done**, open System Settings, Privacy & Security, scroll down, press **Open Anyway**. The brew command above skips this.
+**First run on a Mac.** The app is not signed by Apple, because we pay no fee, so the Mac stops it the first time. You do this once:
+
+1. Open the `.dmg` and drag **FliskOS** into **Applications**.
+2. Open FliskOS from Applications. The Mac says it could not verify the app. Press **Done**, not Move to Bin.
+3. Open the Apple menu, **System Settings**, **Privacy & Security**, and scroll down. Press **Open Anyway** next to FliskOS.
+4. When the warning comes back, press **Open Anyway** again, and use your password or Touch ID if asked.
+
+No **Open Anyway** button? Open the app once more, then look again. Or skip all of this with one line in Terminal after step 1:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/FliskOS.app" && open "/Applications/FliskOS.app"
+```
+
+The Homebrew command in the table shows no warning at all.
 
 Only download FliskOS from this page or GitHub Releases.
 

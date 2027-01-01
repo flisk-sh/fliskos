@@ -75,9 +75,9 @@
 <pre class="dlcmd" id="dlcmd">curl -fsSL https://os.flisk.si/install.sh | sh</pre>
 <p class="small">Run it again any time to update. macOS blocks apps downloaded in a browser that Apple has not approved, so the app installs from Terminal instead. <a href="/install.sh">Read the script</a>.</p>
 <details>
-<summary>Prefer the zip?</summary>
-<p><a href="/download/mac">Download FliskOS-macOS.zip</a>. After you move it to Applications, run this once:</p>
-<pre>xattr -cr /Applications/FliskOS.app</pre>
+<summary>Prefer a normal download?</summary>
+<p><a href="/download/mac">Download FliskOS-macOS.dmg</a>, open it and drag FliskOS into Applications. We pay Apple no signing fee, so the first time press <b>Done</b> on the warning, open System Settings, Privacy &amp; Security, and press <b>Open Anyway</b>. Or run this once instead:</p>
+<pre>xattr -dr com.apple.quarantine /Applications/FliskOS.app</pre>
 </details>
 </div>
 

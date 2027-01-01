@@ -76,9 +76,9 @@
 <pre class="dlcmd" id="dlcmd">curl -fsSL https://os.flisk.si/install.sh | sh</pre>
 <p class="small">随时再运行一次即可更新。macOS 会拦截从浏览器下载、未经 Apple 认证的应用，所以改为从终端安装。<a href="/install.sh">查看脚本</a>。</p>
 <details>
-<summary>想用 zip 安装包？</summary>
-<p><a href="/download/mac">下载 FliskOS-macOS.zip</a>。把它移到“应用程序”后，运行一次：</p>
-<pre>xattr -cr /Applications/FliskOS.app</pre>
+<summary>想直接下载？</summary>
+<p><a href="/download/mac">下载 FliskOS-macOS.dmg</a>，打开后把 FliskOS 拖到“应用程序”。我们不向 Apple 支付签名费用，所以第一次打开时请在警告上点“完成”，再打开“系统设置”里的“隐私与安全性”，点“仍要打开”。或者运行一次下面的命令：</p>
+<pre>xattr -dr com.apple.quarantine /Applications/FliskOS.app</pre>
 </details>
 </div>
 
