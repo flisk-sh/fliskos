@@ -3,7 +3,7 @@
 [![Mac](https://img.shields.io/badge/Mac-Download-555555?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.dmg)
 [![Windows](https://img.shields.io/badge/Windows-Download-0078D6?style=for-the-badge)](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-windows.zip)
 
-On a Mac, open the download and drag the app onto Applications. The first time, the Mac says it cannot check the app: press **Done**, open System Settings, Privacy & Security, scroll down and press **Open Anyway**. To skip all of that, paste this into Terminal. It installs the app and opens it: `curl -fsSL https://os.flisk.si/install.sh | sh`
+**[⬇ Get the app](#get-the-app)**
 
 FliskOS is one local window for everything Flisk: your projects and their stacks, the coding agents that work on them, and the other Flisk apps. It runs on your machine, binds only to `127.0.0.1`, and holds no keys or accounts.
 
@@ -16,6 +16,17 @@ FliskOS is one local window for everything Flisk: your projects and their stacks
 A silent 10-second loop. Every screen is a real capture of FliskOS running a demo agent stack (`flisk project agent-stack`, then `flisk up agents`).
 
 > Renamed from Flisk App (and TDK App before that). The macOS bundle is now `FliskOS.app`, the npm package `@flisk-sh/fliskos` and the command `fliskos` (`flisk-app` still works). The installer removes the old `Flisk App.app` and `TDK App.app`, and the old state file is read once so pins, hidden projects and known roots survive.
+
+## Get the app
+
+| Platform | Download | Notes |
+|---|---|---|
+| macOS | [.dmg](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.dmg) | Open it and drag FliskOS into Applications. Or, with no warning: `brew tap flisk-sh/fliskos https://github.com/flisk-sh/fliskos && brew trust flisk-sh/fliskos && brew install --cask fliskos` or `curl -fsSL https://os.flisk.si/install.sh \| sh` |
+| Windows | [.zip](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-windows.zip) | Needs Node.js 22.12+ or Bun and the Flisk CLI |
+
+**First run on a Mac:** the app is not signed by Apple, because we pay no fee, so the Mac stops it once. Press **Done**, open System Settings, Privacy & Security, scroll down, press **Open Anyway**. The brew command above skips this.
+
+Only download FliskOS from this page or GitHub Releases.
 
 ## Projects
 
