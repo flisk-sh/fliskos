@@ -1,9 +1,9 @@
 # FliskOS
 
-[![Mac](https://img.shields.io/badge/Mac-Download-555555?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.zip)
+[![Mac](https://img.shields.io/badge/Mac-Download-555555?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.dmg)
 [![Windows](https://img.shields.io/badge/Windows-Download-0078D6?style=for-the-badge)](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-windows.zip)
 
-On a Mac, paste this into Terminal to install with no Apple warning: `curl -fsSL https://os.flisk.si/install.sh | sh`
+On a Mac, open the download and drag the app onto Applications. The first time, the Mac says it cannot check the app: press **Done**, open System Settings, Privacy & Security, scroll down and press **Open Anyway**. To skip all of that, paste this into Terminal. It installs the app and opens it: `curl -fsSL https://os.flisk.si/install.sh | sh`
 
 FliskOS is one local window for everything Flisk: your projects and their stacks, the coding agents that work on them, and the other Flisk apps. It runs on your machine, binds only to `127.0.0.1`, and holds no keys or accounts.
 
