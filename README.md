@@ -1,7 +1,7 @@
 # FliskOS
 
-[![Mac](https://img.shields.io/badge/Mac-Install-555555?style=for-the-badge&logo=apple&logoColor=white)](https://os.flisk.si)
-[![Windows](https://img.shields.io/badge/Windows-Install-0078D6?style=for-the-badge)](https://os.flisk.si)
+[![Mac](https://img.shields.io/badge/Mac-Download-555555?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.zip)
+[![Windows](https://img.shields.io/badge/Windows-Download-0078D6?style=for-the-badge)](https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-windows.zip)
 
 FliskOS is one local window for everything Flisk: your projects and their stacks, the coding agents that work on them, and the other Flisk apps. It runs on your machine, binds only to `127.0.0.1`, and holds no keys or accounts.
 
