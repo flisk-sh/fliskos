@@ -1,5 +1,8 @@
 # FliskOS
 
+[![Mac](https://img.shields.io/badge/Mac-Install-555555?style=for-the-badge&logo=apple&logoColor=white)](https://os.flisk.si)
+[![Windows](https://img.shields.io/badge/Windows-Install-0078D6?style=for-the-badge)](https://os.flisk.si)
+
 FliskOS is one local window for everything Flisk: your projects and their stacks, the coding agents that work on them, and the other Flisk apps. It runs on your machine, binds only to `127.0.0.1`, and holds no keys or accounts.
 
 - **Projects.** Project, stack and resource health, recent logs, endpoints and configured port conflicts. Start, stop or restart a project, stack or resource, and open its folder or a terminal.
