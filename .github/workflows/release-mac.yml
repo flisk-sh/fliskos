@@ -78,11 +78,18 @@ jobs:
           (sleep 120 | FLISKOS_STATE="$RUNNER_TEMP/state.json" bun "$app/Resources/app/src/cli.js" --no-open --no-scan --port 4799 > "$RUNNER_TEMP/app.log" 2>&1 &)
           for _ in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:4799/ && break; sleep 1; done
           curl -s -o /dev/null http://127.0.0.1:4799/ || { cat "$RUNNER_TEMP/app.log"; exit 1; }
+      # A Mac person expects a disk image: open it, drag the app onto Applications (flisk-sh/.github ADR 0026).
+      - name: Make the disk image
+        run: |
+          mkdir image
+          cp -R dist/FliskOS.app image/
+          ln -s /Applications image/Applications
+          hdiutil create -volname FliskOS -srcfolder image -format UDZO dist/FliskOS-macOS.dmg
       - name: Attach to the release
         id: published
         run: |
           gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "FliskOS ${TAG#v}" --generate-notes
-          gh release upload "$TAG" dist/FliskOS-macOS.zip --clobber
+          gh release upload "$TAG" dist/FliskOS-macOS.zip dist/FliskOS-macOS.dmg --clobber
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   windows:
