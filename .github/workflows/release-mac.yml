@@ -84,9 +84,16 @@ jobs:
           mkdir image
           cp -R dist/FliskOS.app image/
           ln -s /Applications image/Applications
-          printf '%s\n' "1. Drag FliskOS onto Applications." "2. Open it from Applications." \
-            "3. The Mac says it cannot check the app. Press Done." \
-            "4. Open System Settings, Privacy & Security, scroll down and press Open Anyway." > "image/Read me first.txt"
+          printf '%s\n' "The Mac stops this app the first time, because we pay Apple no signing fee. You do this once." \
+            "" \
+            "1. Drag FliskOS onto Applications." \
+            "2. Open FliskOS from Applications. The Mac says it could not verify it. Press Done, not Move to Bin." \
+            "3. Apple menu, System Settings, Privacy & Security, scroll down, press Open Anyway next to FliskOS." \
+            "4. Press Open Anyway again on the warning, and use your password or Touch ID if asked." \
+            "" \
+            "No Open Anyway button? Open the app once more, then look again." \
+            "Or skip all of it after step 1 by pasting this into Terminal:" \
+            "xattr -dr com.apple.quarantine \"/Applications/FliskOS.app\"" > "image/Read me first.txt"
           hdiutil create -volname FliskOS -srcfolder image -format UDZO dist/FliskOS-macOS.dmg
       - name: Attach to the release
         id: published

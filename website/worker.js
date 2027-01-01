@@ -4,7 +4,7 @@
 import { withSecurityHeaders } from "./security-headers.js";
 
 const DOWNLOADS = {
-	"/download/mac": "https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.zip",
+	"/download/mac": "https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-macOS.dmg",
 	"/download/windows": "https://github.com/flisk-sh/fliskos/releases/latest/download/FliskOS-windows.zip",
 };
 

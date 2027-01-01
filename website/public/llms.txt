@@ -7,8 +7,8 @@ FliskOS runs on macOS and Windows. It starts, stops and restarts projects, shows
 ## Key pages
 
 - [Home](https://os.flisk.si/): product overview and screenshots
-- [Download for macOS](https://os.flisk.si/download/mac): latest release zip
-- [Download for Windows](https://os.flisk.si/download/windows): latest release zip
+- [Download for macOS](https://os.flisk.si/download/mac): latest release disk image
+- [Download for Windows](https://os.flisk.si/download/windows): latest release disk image
 - [Install script](https://os.flisk.si/install.sh): the script run once after installing the app
 - [Live demo](https://os.flisk.si/demo/): the real app running on sample projects, no sign-in
 
