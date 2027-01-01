@@ -84,6 +84,9 @@ jobs:
           mkdir image
           cp -R dist/FliskOS.app image/
           ln -s /Applications image/Applications
+          printf '%s\n' "1. Drag FliskOS onto Applications." "2. Open it from Applications." \
+            "3. The Mac says it cannot check the app. Press Done." \
+            "4. Open System Settings, Privacy & Security, scroll down and press Open Anyway." > "image/Read me first.txt"
           hdiutil create -volname FliskOS -srcfolder image -format UDZO dist/FliskOS-macOS.dmg
       - name: Attach to the release
         id: published
